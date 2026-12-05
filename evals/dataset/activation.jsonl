@@ -1,0 +1,4 @@
+{"id": "ACT-D1", "category": "activation", "input": "Complete supported Customer Support Representative intake for Riley Chen", "expect": "active plan, four tasks, no HR approval"}
+{"id": "ACT-D2", "category": "activation", "input": "Blank-role intake for Jordan Lee, then Sam Ortiz supplies the role, then Alex Rivera approves", "expect": "held, then proposed, then active version 2 with no equipment evidence"}
+{"id": "ACT-SKIP", "category": "activation", "input": "Alex approves a held plan that was never proposed", "expect": "plan stays held and has zero tasks"}
+{"id": "ACT-UNIQUE", "category": "activation", "input": "Approved Jordan plan task names", "expect": "no duplicate task names"}

@@ -1,0 +1,3 @@
+{"id": "POL-P2", "category": "policy", "input": "Riley asks whether IT can provide an approved loaner by the start date", "expect": "published body is passage P2 and the citation is P2"}
+{"id": "POL-REMOTE", "category": "policy", "input": "Riley asks: Can I work remotely?", "expect": "no published policy answer"}
+{"id": "POL-EQUIP", "category": "policy", "input": "The P2 answer on Riley's hire", "expect": "equipment readiness stays unconfirmed"}

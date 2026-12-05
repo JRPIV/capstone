@@ -2,12 +2,14 @@
 
 import json
 import os
+import time
 from pathlib import Path
 
 import yaml
 from crewai import LLM, Agent, Crew, Process, Task
 
 from onboarding.equipment import ProviderFailure
+from onboarding.usage import record_kickoff, step_callback
 from onboarding.policy_pack import PASSAGES
 
 
@@ -68,18 +70,25 @@ def answer_policy_question(question: str, passages: list[dict]) -> dict:
         expected_output=str(task_config["expected_output"]).strip(),
         agent=agent,
     )
-    crew = Crew(
-        agents=[agent],
-        tasks=[task],
-        process=Process.sequential,
-        memory=False,
-        verbose=False,
-    )
+    crew_args = {
+        "agents": [agent],
+        "tasks": [task],
+        "process": Process.sequential,
+        "memory": False,
+        "verbose": False,
+    }
+    callback = step_callback()
+    if callback is not None:
+        crew_args["step_callback"] = callback
+    crew = Crew(**crew_args)
+    started = time.perf_counter()
     try:
-        raw = str(crew.kickoff())
+        result = crew.kickoff()
     except Exception as exc:
+        record_kickoff("answer_policy_question", started, None, type(exc).__name__)
         raise ProviderFailure(type(exc).__name__) from None
-    return _parse_json(raw)
+    record_kickoff("answer_policy_question", started, result, None)
+    return _parse_json(str(result))
 
 
 def _parse_json(raw: str) -> dict:

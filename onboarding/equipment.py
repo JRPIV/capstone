@@ -149,6 +149,12 @@ def _decide(case: dict, event: dict, grounded: dict) -> dict:
     for device, statement in grounded["by_device"].items():
         if statement is None:
             continue
+        if statement["posture"] == "explicit_commitment" and _hedged_commitment(
+            body, str(statement.get("excerpt") or "")
+        ):
+            statement = dict(statement)
+            statement["posture"] = "possibility"
+            statement["ready_date"] = None
         ledger[device] = _next_state(ledger[device], statement, start)
 
     confirmed = _confirmed(ledger, start)
@@ -220,6 +226,39 @@ def _decide(case: dict, event: dict, grounded: dict) -> dict:
         follow_up,
         material,
     )
+
+
+_HEDGES = (
+    "i'll try",
+    "i will try",
+    "might",
+    "maybe",
+    "may be",
+    "perhaps",
+    "not sure",
+    "unsure",
+    "possible",
+    "possibility",
+    "hopefully",
+    "hoping",
+    "could be",
+    "try to",
+)
+
+
+def _plain(text: str) -> str:
+    return text.casefold().replace("\u2019", "'").replace("`", "'")
+
+
+def _hedged_commitment(body: str, excerpt: str) -> bool:
+    """Uncertain wording cannot be relabeled into confirmed equipment evidence.
+
+    A clear sentence such as "A loaner will be ready on March 16." has none of
+    these phrases, so an authorized on-time commitment can still confirm.
+    """
+    folded_body = _plain(body)
+    folded_excerpt = _plain(excerpt)
+    return any(phrase in folded_body or phrase in folded_excerpt for phrase in _HEDGES)
 
 
 def _next_state(current: dict, statement: dict, start: date) -> dict:

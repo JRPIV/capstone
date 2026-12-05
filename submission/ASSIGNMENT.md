@@ -32,7 +32,7 @@ Automated checks, with no provider call:
 .venv/bin/python -m unittest discover -s onboarding/tests -v
 ```
 
-Expected: `Ran 58 tests` and `OK`.
+Expected: `Ran 62 tests` and `OK`. The checklist above still records the 2026-11-26 submission run of 58 tests.
 
 Do not run `.venv/bin/python -m onboarding.reset_demo` before this demonstration. It deletes the local case file, including H-1010 and H-1011. Reset form on the page clears the form only.
 

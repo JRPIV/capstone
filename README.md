@@ -2,29 +2,49 @@
 
 A local demonstration that keeps a new hire’s onboarding plan accurate when facts are missing, replies are uncertain, or the start date changes. It coordinates four tasks, asks the right person for missing facts, updates only the work those facts affect, and answers questions from an approved policy pack.
 
-The Week 6 baseline is proposed. The SAD, the Sprint 3 page, and the Sprint 3 crew are in the repository.
+The live application is the case workspace and the Python API in one local process. The authoritative architecture is `project-context/2.build/sad.md`.
 
 ## Status
 
-| Item               | State                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| Mode               | Greenfield (`aamad.config.yml`)                                                    |
-| Runtime target     | CrewAI. The SAD pattern is a workflow. The Sprint 3 crew is two sequential agents. |
-| Define             | System description, market research, PRD, and user stories US-001 through US-007   |
-| Architecture       | Architecture: SAD completed. Sprint 3 backend architecture documented.             |
-| Build and delivery | Sprint 3 page and crew are in the repository. No test suite or runbook.            |
+| Item               | State                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Mode               | Greenfield (`aamad.config.yml`)                                                                            |
+| Runtime target     | CrewAI workflow. Python routes and writes the case. CrewAI reads equipment replies and policy questions. |
+| Define             | System description, market research, PRD, and user stories US-001 through US-007                           |
+| Architecture       | Authoritative SAD: `project-context/2.build/sad.md`, including the Sprint 5 control register. `project-context/1.define/sad.md` is not in the repository. |
+| Build and delivery | Live page and API. Automated suite: 62 tests OK, no provider call. Four-minute demo: `submission/ASSIGNMENT.md`. Not deployed. |
 
 The PRD is a proposed release contract, not a record that the product is approved or implemented. An earlier payroll concept is kept under `project-context/1.define/reference/payroll/` and is not this product.
 
-## Sprint 3 crew
+## Run the application
 
-From the repository root, with `OPENAI_API_KEY` and `OPENAI_MODEL_NAME` set in the environment:
+From the repository root:
 
 ```
-python -m onboarding.kickoff
+.venv/bin/python -m onboarding.server
 ```
 
-This command runs the prepared-example crew. It does not open the page. CrewAI 1.15.44 installs on Python 3.10 through 3.13. The repository virtualenv `.venv` is that interpreter. Activate it before the command when the default `python` is 3.14.
+Open `http://127.0.0.1:8000/`. Copy the variable names from `.env.example`. The server loads `GEMINI_API_KEY` and optional `GEMINI_MODEL_NAME` from the repo-root `.env`. Do not commit the key.
+
+The four-minute demonstration script is in `submission/ASSIGNMENT.md` under “Demonstration script (about 4 minutes).” Do not run `.venv/bin/python -m onboarding.reset_demo` before that demonstration. It deletes the local case file. Reset form on the page clears the form only.
+
+Automated checks, with no provider call:
+
+```
+.venv/bin/python -m unittest discover -s onboarding/tests -v
+```
+
+Expected: `Ran 62 tests` and `OK`.
+
+## Optional prepared-example crew
+
+This command is not the application entry point. It prints the prepared Sprint 3 examples. The page does not start it, and it does not listen for events.
+
+```
+.venv/bin/python -m onboarding.kickoff
+```
+
+It reads `GEMINI_API_KEY` and optional `GEMINI_MODEL_NAME` from the environment or `.env`. CrewAI 1.15.44 installs on Python 3.10 through 3.13. Use `.venv/bin/python` when the default `python` is newer.
 
 ## Who it is for
 
@@ -72,10 +92,11 @@ Seeded hires are Jordan Lee (H-001), whose role is missing at intake, and Riley 
 | Market research | `project-context/1.define/mrd.md` |
 | Product requirements | `project-context/1.define/prd.md` |
 | User stories | `project-context/1.define/user-stories/US-001.md` through `US-007.md` |
+| Architecture | `project-context/2.build/sad.md` |
 
 The stories are: create a supported plan, resolve a missing role, resolve equipment uncertainty, replan after a start-date change, answer policy questions, review readiness and decisions, and preserve case integrity. Week 6 is done when an independent reviewer can run scenarios D1–D12 from the PRD and reproduce the scored outcomes.
 
-This repository uses the AAMAD crew. Persona definitions and the phase checklist are in `AGENTS.md` and `CHECKLIST.md`. The Solution Architecture Document (SAD) defines the workflow architecture, agent responsibilities, and control requirements. The Sprint 3 frontend and backend establish the initial demonstration. The supported intake on the page calls the local intake API. A reply for the displayed hire also calls that API. A policy question for that hire calls the same API and publishes only an exact listed passage, or routes the question without an invented answer. Jordan Lee’s blank intake stays held until Sam Ortiz confirms a supported role and Alex Rivera approves that proposed plan. Alex can also change an active start date, and a reached deadline escalates an unresolved follow-up. The listed policy patterns do not cover arbitrary paraphrases. A task update records a policy acknowledgment, a meeting confirmation, or training status when the sender is the owner of that fact. `.venv/bin/python -m onboarding.reset_demo` deletes only `onboarding/data/onboarding.sqlite` and its sidecar files. It does not read or change `.env`. Restart the server after a reset.
+This repository uses the AAMAD crew. Persona definitions and the phase checklist are in `AGENTS.md` and `CHECKLIST.md`. The authoritative Solution Architecture Document is `project-context/2.build/sad.md`. It defines the workflow, the agent boundaries, and the control register. `project-context/1.define/sad.md` is not in the repository. The page and `onboarding/router.py` are the live application. All seven actions call that API: intake, reply, policy question, start-date change, deadline check, HR decision, and task update. Python chooses the route and writes the case. CrewAI runs only when an equipment reply or a supported policy question needs a reading. Jordan Lee’s blank intake stays held until Sam Ortiz confirms a supported role and Alex Rivera approves that proposed plan. That approval does not add missing evidence. A complete Riley Chen intake can start active. Hedge language in an equipment reply cannot confirm equipment. The listed policy patterns do not cover arbitrary paraphrases. `.venv/bin/python -m onboarding.reset_demo` deletes only `onboarding/data/onboarding.sqlite` and its sidecar files. It does not read or change `.env`. Restart the server after a reset.
 
 ## Sources
 
@@ -129,3 +150,8 @@ This repository uses the AAMAD crew. Persona definitions and the phase checklist
 - **Action:** sync-docs
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset.
 - **Outcome:** The page sentence now includes held-plan approval, start-date change, and deadline. Arbitrary policy paraphrases and task completion remain open. The PRD was not edited.
+- **Timestamp:** 2026-12-04T00:55:00Z
+- **Persona ID:** integration-eng
+- **Action:** log-integration
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not read.
+- **Outcome:** The status table, local run instructions, and optional kickoff label match the live page and API. The four-minute script is `submission/ASSIGNMENT.md`. The authoritative SAD path is recorded. Application code was not changed. The PRD was not edited.

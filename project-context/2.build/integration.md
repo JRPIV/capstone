@@ -14,7 +14,11 @@ The assignment’s three requirements are met by the evidence already recorded i
 | Human-in-the-loop | Sam Ortiz’s role reply proposes a plan. The plan stays inactive until Alex Rivera approves it. Approval leaves missing evidence incomplete. | Browser, no model call: `submission/screenshots/02-hitl-proposed-not-active.png` and `03-hitl-active-after-approval.png`. H-1010, Active, version 2, decision `approve_held_plan`, rationale “Role is CSR.” |
 | External API integration | A browser policy question called Gemini and showed citation P2. A later equipment reply on the same hire called Gemini and committed a grounded result. | Live provider: `submission/screenshots/06-external-api-policy-citation.png` and the citation row in `07-equipment-reply-follow-up.png`. H-1011. Policy event `07d17a89-f663-4ceb-9bab-1a41cb73d739`. Equipment event `dc1822c6-4948-4035-95c5-1372b1642b75`. The server log names `gemini-3.5-flash-lite` for both. The key is not recorded. |
 
-The 58 automated tests do not call Gemini. The H-1010 approval path does not call a model. The two H-1011 calls are the live Gemini calls.
+The 58 automated tests in the table above do not call Gemini. They are the 2026-11-26 submission run. The current suite, recorded in `project-context/2.build/backend.md` section 8, is 62 tests OK in 0.916s, also with no provider call. The four added tests cover the Sprint 5 write guard and hedged equipment wording. The H-1010 approval path does not call a model. The two H-1011 calls are the live Gemini calls.
+
+Sprint 5 controls are in the live API. `onboarding/guard.py` allows a held or proposed plan to become active only through HR approval of a plan that is already proposed, and that approval cannot add evidence. A complete supported intake can still start active. `equipment._hedged_commitment` keeps hedge language from confirming equipment. The page posts the same events and does not apply those checks itself. The prepared-example crew is not part of this path.
+
+The authoritative SAD is `project-context/2.build/sad.md`. `project-context/1.define/sad.md` is not in the repository. Persona inputs, `CHECKLIST.md`, and the evaluation, security, deploy, and UX templates still name `project-context/1.define/sad.md`. That path is a discrepancy. This report does not copy the SAD to the missing path.
 
 ## 2. One vertical workflow
 
@@ -208,16 +212,19 @@ Resolved in the running application:
 - The two model tasks use one provider attempt: `max_retries` 0 and `max_retry_limit` 0. `max_iter` stays 2.
 - The local server listens on `127.0.0.1:8000` unless `ONBOARDING_HOST` and `PORT` are set. The public host was left off. `DEMO_ACCESS_TOKEN` is optional and is unset for the local demonstration.
 - The sender menu is a simulator. It is not login. Reset form clears the form only.
+- A held or proposed plan becomes active only through HR approval of an already proposed plan. That approval does not add evidence. A complete supported intake can still start active.
+- Hedge language in an equipment message cannot become confirmed equipment evidence. A clear, unhedged authorized commitment can still confirm.
 
 Still open:
 
 - Policy answers are limited to the recorded detector patterns. Other wording may go to manual review. Topics outside the pack go to HR. Deleting the word “not” can still match the late-acknowledgment pattern. `results.md` does not treat that as a pass for arbitrary paraphrases.
 - The reply examples are tested sentences, not every sentence the reader can accept.
 - The SAD still asks how the retry layers line up, and it still leaves a provider-wide circuit breaker open. The running model tasks do not add a stacked provider retry or a circuit breaker.
-- Dollar and token ceilings are unset.
+- Dollar and token ceilings are unset. Redacted usage is written only when `ONBOARDING_TRACE_DIR` is set. No dollar or token threshold was added.
+- Authenticated server-side identity is not implemented. The roster match is the MVP control. That missing authentication is a prerequisite for production use.
 - The 60-second waiting sentence has not been produced in a recorded browser session.
 - A shared host, if it is turned on later, has one case file. A person who has the demo token can append events. The hourly model count lives in the process and clears on restart. There is no public reset address.
-- The scenario menu still disables “Jordan Lee, proposed plan” and “Stub failure.” Those results are reached by a held intake plus later events.
+- The scenario menu still disables “Jordan Lee, proposed plan.” That case is reached by a held intake plus later events. The Sprint 3 “Stub failure” option is not on the menu. The live page does not load `workspace/src/stub.js`.
 - If Hire id still contains an older case, the next reply or question is sent to that case.
 - The scenario clock used for the demonstration is 2026-03-13, so some due dates are already overdue.
 - The prepared-example crew in `onboarding/crew.py` still sets `max_retry_limit` 2. The page does not run that crew. The reply and policy crews set the limit to 0.
@@ -230,7 +237,7 @@ Still open:
 - `submission/HOSTING.md` for the recorded demo-lock HTTP check. No secret values.
 - `project-context/2.build/results.md` for the D1–D12 stand-in score.
 - `project-context/2.build/frontend.md` and `project-context/2.build/backend.md` as build records. The behavior above is taken from the code where those records are older.
-- `project-context/2.build/sad.md` Pattern Decision: workflow. Two model tasks, no tools, delegation off.
+- `project-context/2.build/sad.md` is the authoritative SAD: Pattern Decision, workflow, two model tasks, no tools, delegation off, and the Sprint 5 control register. `project-context/1.define/sad.md` is absent.
 - `project-context/1.define/prd.md` Appendix A for Riley Chen and Jordan Lee.
 - `aamad.config.yml`: `project.mode` greenfield, `runtime.target` crewai. `AAMAD_TARGET_RUNTIME` was unset.
 
@@ -360,3 +367,25 @@ Still open:
 - **Tool use:** Read the server, router, store, plan, crews, page, PRD Appendix A, SAD Pattern Decision, frontend.md, backend.md, results.md, and `submission/ASSIGNMENT.md`. Did not change application code, PRD, SAD, or UX specifications. Did not reset cases, print a key, or rerun tests.
 - **Outcome:** Sections 1–11 are the current integration report: connected flows, the H-1010 and H-1011 step table, acknowledgment and polling, the API contract, error handling, human approval, and the recorded checks. Earlier audit entries stay as history.
 - **Doc sync:** not run. This turn edits only `integration.md`.
+
+- **Timestamp:** 2026-12-04T00:20:00Z
+- **Persona ID:** frontend-eng
+- **Action:** document-frontend
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not read.
+- **Prompt trace:** Omitted. This entry corrects one current-limitations sentence after the Stub failure option was removed. No product model call.
+- **Outcome:** Section 8 no longer says the scenario menu disables Stub failure. Jordan Lee’s proposed plan stays disabled. Application routing was not changed.
+
+- **Timestamp:** 2026-12-04T00:55:00Z
+- **Persona ID:** integration-eng
+- **Action:** log-integration
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target` and the adapter-registry default. `AAMAD_TARGET_RUNTIME` was not read.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No product model was called.
+- **Prompt trace:** Omitted. This entry records the README, demo-script pointer, and documentation consistency check. It does not embed secrets.
+- **Tool use:** Read `README.md`, `submission/ASSIGNMENT.md`, `project-context/2.build/frontend.md`, `project-context/2.build/backend.md`, this file, and the SAD path references in personas and templates. Did not change application code, reset cases, deploy, or rerun tests.
+- **Outcome:** The README names the live server, the 62-test suite, the four-minute script, and the optional kickoff. Frontend, backend, and this report name the Sprint 5 server checks and `project-context/2.build/sad.md` as the authoritative SAD. The missing `project-context/1.define/sad.md` path remains a discrepancy. Existing product limitations stay in section 8.
+
+- **Timestamp:** 2026-12-04T16:40:00Z
+- **Persona ID:** qa-eng
+- **Action:** run-evals
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not set.
+- **Outcome:** The open cost item now says usage is recorded only when `ONBOARDING_TRACE_DIR` is set. No ceiling was added.

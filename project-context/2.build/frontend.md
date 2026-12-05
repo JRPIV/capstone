@@ -1,16 +1,20 @@
 # Frontend
 
+**Sprint 4 note.** The Sprint 3 stub-based page has been superseded by the live integration. `workspace/src/main.js` submits `POST /events` and reads `GET /hires/{hire_id}`. It does not import `workspace/src/stub.js`. That file remains only as the unused Sprint 3 adapter (`startRun`, `getRunStatus`, and the fixed payloads, including Stub failure). The scenario menu no longer offers Stub failure. Sections below keep the Sprint 3 spec as the record of that earlier page.
+
+**Sprint 5 note.** The page still only submits events and reads hires. It does not decide activation or equipment confirmation. Those checks are `onboarding/guard.py` and `equipment._hedged_commitment` on the server. The authoritative SAD is `project-context/2.build/sad.md`. `project-context/1.define/sad.md` is not in this repository.
+
 ## Frontend Workflow Overview
 
 This is the Sprint 3 demonstration page for the automated employee onboarding capstone. One operator uses it locally. The supported intake contacts the local intake API. No crew process is running.
 
 1. **Who starts.** The operator opens the onboarding page and starts a run. One person plays the simulated HR coordinator, hiring manager, IT fulfiller, and new hire. The page does not ask a live crew to begin.
-2. **What they give.** They choose an action, then Riley Chen’s complete supported intake or Jordan Lee’s held intake, or a later event for a displayed hire. Jordan Lee’s proposed plan and the practice failure stay unavailable.
+2. **What they give.** They choose an action, then Riley Chen’s complete supported intake or Jordan Lee’s held intake, or a later event for a displayed hire. Jordan Lee’s proposed plan stays unavailable on the scenario menu. The Sprint 3 Stub failure option is not on the menu.
 3. **What happens.** The page sends the existing event to the local API and shows the hire that API returns. Reset form clears the form and does not delete saved cases. Retry original event sends the same event id and the same recorded contents. New event only fills a new id.
 4. **How they know.** The status reads Ready to submit, Processing event, Event complete, Event failed, Connection lost — outcome unknown, or Still waiting — outcome unknown. The case stays on screen while an event runs. A policy answer still uses only the listed question patterns. Approving a held plan asks for confirmation and does not confirm missing evidence.
 5. **What they get.** A successful Riley intake shows the hire returned by the API: readiness, what needs attention, the tasks, and the server-assigned hire id. Riley’s case needs attention and has four tasks. The other examples are not returned.
 
-**Status:** Sprint 3 build spec approved and implemented. The four `workspace/` files exist. Riley Chen’s supported intake and Jordan Lee’s held intake call the local intake API. Reply, policy question, HR decision, start-date change, and deadline use the same Run control. Jordan’s proposed-plan scenario and the practice failure stay disconnected.  
+**Status:** Sprint 3 build spec approved and implemented. The four `workspace/` files exist. Riley Chen’s supported intake and Jordan Lee’s held intake call the local intake API. Reply, policy question, HR decision, start-date change, deadline, and task update use the same Run control. Jordan’s proposed-plan scenario stays disabled. The Stub failure option has been removed. The live page does not use `workspace/src/stub.js`.  
 **Product:** Automated Employee Onboarding Workflow  
 **Persona:** frontend-eng  
 **Action:** document-frontend  
@@ -324,3 +328,19 @@ None for implementation of this spec. The D12 hire remains unnamed in the PRD an
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset.
 - **Prompt trace:** Omitted. The visual contract was already approved. No product-model call and no secrets.
 - **Outcome:** Replaced the Sprint 3 page layout with the approved workspace. The event payloads, polling, retry, and sender checks are unchanged. PRD and SAD were not edited.
+
+- **Timestamp:** 2026-12-04T00:20:00Z
+- **Persona ID:** frontend-eng
+- **Action:** document-frontend
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target` and the adapter-registry default. `AAMAD_TARGET_RUNTIME` was not read.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No application model call was made.
+- **Prompt trace:** Omitted. This entry records the instructor’s Sprint 4 review note. It does not call the product model and it does not embed secrets.
+- **Tool use:** Confirmed `workspace/src/main.js` has no import of `workspace/src/stub.js` and that intake, reply, and the other actions call `POST /events` and `GET /hires/{hire_id}`. Removed the disabled Stub failure option from `workspace/index.html`. Marked `workspace/src/stub.js` unused.
+- **Outcome:** Sprint 4 note added. The Sprint 3 spec below is unchanged as history. PRD, SAD, and `ux.md` were not edited.
+
+- **Timestamp:** 2026-12-04T00:55:00Z
+- **Persona ID:** integration-eng
+- **Action:** log-integration
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not read.
+- **Prompt trace:** Omitted. This entry records that the live page does not apply the Sprint 5 write checks. No product model call.
+- **Outcome:** Added the Sprint 5 note and named task update on the live Run control. The Sprint 3 sections below stay as history. Application code was not changed.

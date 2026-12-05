@@ -7,6 +7,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from onboarding.guard import NeverAction, allow_initial_intake, enforce_transition
+
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "onboarding.sqlite"
 FIRST_HIRE_NUMBER = 1001
@@ -266,8 +268,27 @@ class CaseStore:
             body["event_id"] = event["event_id"]
             return {"status": 400, "body": body}
 
-        hire_id = self._next_hire_id()
         hire = outcome["hire"]
+        try:
+            allow_initial_intake(event, hire.get("activation", "active"))
+        except NeverAction as exc:
+            self._conn.execute(
+                """
+                UPDATE events
+                SET state = 'failed', hire_id = NULL, failure_json = ?, finished_at = ?
+                WHERE event_id = ?
+                """,
+                (
+                    json.dumps({"code": "never_action", "message": exc.message}),
+                    _now(),
+                    event["event_id"],
+                ),
+            )
+            return {
+                "status": 400,
+                "body": {"code": "never_action", "message": exc.message, "event_id": event["event_id"]},
+            }
+        hire_id = self._next_hire_id()
         self._conn.execute(
             """
             INSERT INTO hires (
@@ -367,6 +388,48 @@ class CaseStore:
                 """
             )
 
+    def _guard_reply(self, event_id: str, hire_id: str, outcome: dict) -> dict:
+        current = self._conn.execute(
+            "SELECT activation FROM hires WHERE hire_id = ?",
+            (hire_id,),
+        ).fetchone()
+        if current is None:
+            return outcome
+        row = self._conn.execute(
+            "SELECT event_type, actor_id, actor_role, body_json FROM events WHERE event_id = ?",
+            (event_id,),
+        ).fetchone()
+        if row is None:
+            return outcome
+        event = {
+            "event_type": row["event_type"],
+            "actor_id": row["actor_id"],
+            "actor_role": row["actor_role"],
+            "body": json.loads(row["body_json"]),
+        }
+        try:
+            enforce_transition(
+                current["activation"],
+                outcome.get("activation") or current["activation"],
+                self._bodies("tasks", hire_id),
+                outcome["tasks"],
+                event,
+                outcome.get("decision"),
+            )
+        except NeverAction as exc:
+            return {
+                "ok": False,
+                "failure": {"code": "never_action", "message": exc.message},
+                "message": {
+                    "event_id": event_id,
+                    "kind": "never_action",
+                    "body": exc.message,
+                    "actor_id": event["actor_id"],
+                    "verified": False,
+                },
+            }
+        return outcome
+
     def _finish_reply_locked(self, event_id: str, outcome: dict) -> None:
         row = self._conn.execute(
             "SELECT state, hire_id FROM events WHERE event_id = ?",
@@ -375,6 +438,8 @@ class CaseStore:
         if row is None or row["state"] != "in_flight":
             return
         hire_id = row["hire_id"]
+        if outcome["ok"] and outcome.get("tasks") is not None:
+            outcome = self._guard_reply(event_id, hire_id, outcome)
         if not outcome["ok"]:
             self._append("messages", hire_id, outcome["message"])
             failure = outcome["failure"]

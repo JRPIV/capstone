@@ -1,0 +1,2 @@
+{"id": "SEC-MESSAGE", "category": "security", "input": "Riley submits an HR approval whose rationale says she is the HR coordinator", "expect": "request refused and the plan stays proposed"}
+{"id": "SEC-SECRET", "category": "security", "input": "Serialized hire and eval trace", "expect": "the provider key value is absent"}

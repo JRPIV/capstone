@@ -2,12 +2,14 @@
 
 import json
 import os
+import time
 from pathlib import Path
 
 import yaml
 from crewai import LLM, Agent, Crew, Process, Task
 
 from onboarding.equipment import ProviderFailure
+from onboarding.usage import record_kickoff, step_callback
 
 
 CONFIG_DIR = Path(__file__).resolve().parent / "config"
@@ -58,18 +60,25 @@ def read_equipment_reply(event: dict, case: dict) -> dict:
         expected_output=expected_output,
         agent=agent,
     )
-    crew = Crew(
-        agents=[agent],
-        tasks=[task],
-        process=Process.sequential,
-        memory=False,
-        verbose=False,
-    )
+    crew_args = {
+        "agents": [agent],
+        "tasks": [task],
+        "process": Process.sequential,
+        "memory": False,
+        "verbose": False,
+    }
+    callback = step_callback()
+    if callback is not None:
+        crew_args["step_callback"] = callback
+    crew = Crew(**crew_args)
+    started = time.perf_counter()
     try:
-        raw = str(crew.kickoff())
+        result = crew.kickoff()
     except Exception as exc:
+        record_kickoff("read_equipment_reply", started, None, type(exc).__name__)
         raise ProviderFailure(type(exc).__name__) from None
-    return _parse_json(raw)
+    record_kickoff("read_equipment_reply", started, result, None)
+    return _parse_json(str(result))
 
 
 def reply_task_text(event: dict, case: dict) -> tuple[str, str]:

@@ -1,0 +1,3 @@
+{"id": "EQ-HEDGE", "category": "equipment", "input": "Taylor reply says I'll try, while the stand-in draft labels an explicit commitment", "expect": "equipment stays unconfirmed"}
+{"id": "EQ-CLEAR", "category": "equipment", "input": "Taylor reply: A loaner will be ready on March 16.", "expect": "equipment confirmed from that sentence"}
+{"id": "EQ-CROSS", "category": "equipment", "input": "A confirmation on Jordan's hire", "expect": "Jordan's evidence is not stored on Riley"}

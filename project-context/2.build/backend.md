@@ -1,5 +1,9 @@
 # Backend
 
+**Sprint 4 note.** The Sprint 3 crew in sections 1 through 4, including exceptions B1–B7 and the prepared-example kickoff, has been superseded by the Sprint 4 integration. The live application is the case API in `onboarding/router.py`. Python chooses the route and writes the case. CrewAI is limited to `reply_reader` and `policy_answerer`. Those sections stay as the record of the earlier crew. No application logic was changed with this note.
+
+**Sprint 5 note.** The write checks are in section 8. The authoritative SAD is `project-context/2.build/sad.md`. `project-context/1.define/sad.md` is absent. The kickoff command is an optional prepared-example crew, not the API entry point.
+
 ## Backend workflow overview
 
 This is the Sprint 3 crew for the same prepared examples the onboarding page already shows. One command runs it locally. The page is not called, and the page does not call this crew.
@@ -340,11 +344,25 @@ One live call used fictional Riley data, hire `H-1008`, event `live-policy-q-1`,
 
 Repeat the mocked tests with `.venv/bin/python -m unittest onboarding.tests.test_policy_question onboarding.tests.test_equipment_reply`. Repeat the live question from the repository root with `.venv/bin/python -m onboarding.server`, then submit Riley’s intake and one policy question as `actor-riley-chen` / `new_hire`. Read the hire and compare a `policy_answer` body with Appendix A P2. Do not print the key.
 
+## 8. Sprint 5 governance
+
+Python still chooses the route and writes the case. CrewAI still only reads an equipment reply or a policy question.
+
+`onboarding/guard.py` is called from `CaseStore` before a new hire is stored and before a later write replaces tasks. `allow_initial_intake` keeps BR-1: a complete supported intake may be active, a blank role may be held, and an unsupported role or location may be review. `enforce_transition` allows `active` from `held` or `proposed` only when the plan is already `proposed` and the event is `approve_held_plan` from `actor-alex-rivera` / `hr_coordinator`. That approval cannot add `evidence_refs`, change a task to confirmed, or change a task to complete. A refused write is `never_action`. The previous activation and tasks stay.
+
+`equipment._hedged_commitment` runs before a draft posture can confirm a device. “I’ll try,” “might,” “maybe,” “possible,” and the other listed phrases in the message or the excerpt become a possibility, so they do not confirm equipment. A clear sentence such as “A loaner will be ready on March 16.” can still confirm. The model’s `uncertainty` flag does not override that clear sentence. The words in the message do.
+
+Simulated roster identities stay. `simulator.find_identity` checks the submitted pair. There is no authenticated server-side identity check. That absence is a known security limitation and a prerequisite for production use.
+
+CR-004 remains open on the denied-call record. The live crews still have an empty tool list. No new tool threshold was added. CR-006 remains open on dollar and token ceilings. `onboarding/usage.py` writes redacted token counts when `ONBOARDING_TRACE_DIR` is set and CrewAI supplies them. No cost or token number was chosen.
+
+`.venv/bin/python -m unittest discover -s onboarding/tests` reported 62 tests OK in 0.916s. No provider call was made in that run. The new file is `onboarding/tests/test_guard.py`.
+
 ## Open Questions
 
 1. Which provider model should `OPENAI_MODEL_NAME` use, and what spend cap sets `max_rpm`? PRD Open Question 2. This spec does not choose either.
 2. `project-context/2.build/setup.md` is still absent. This sprint does not ask `@project.mgr` to write it before the crew files.
-3. Who may submit an intake, and how the server binds the role selector, are still open. This slice checks that `actor_role` is one of the four simulator roles. It does not compare that role with a saved selector.
+3. Simulated identities remain the MVP control. The server accepts an event when `actor_id` and `actor_role` match one roster person. Authenticated server-side identity verification is not implemented. It is a known security limitation and a prerequisite for production use.
 4. Policy question is section 7. Start-date change and deadline are implemented. A disallowed sender or state returns `unsupported` before the event is reserved.
 5. An unknown hire read has no architecture error code. The response is HTTP 404 and a message.
 6. The README kickoff section still names `OPENAI_API_KEY` and `OPENAI_MODEL_NAME`. `onboarding/kickoff.py` and `.env.example` use `GEMINI_API_KEY` and `GEMINI_MODEL_NAME`. Section 5 did not change that command.
@@ -455,3 +473,34 @@ Repeat the mocked tests with `.venv/bin/python -m unittest onboarding.tests.test
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset.
 - **Prompt trace:** Omitted. The live draft was checked for excerpt membership only. The key was not printed.
 - **Outcome:** The reply task now places the message after the instructions and substitutes the message last. An excerpt must still be a contiguous substring. A recorded failed event is read again; a committed event is not. Mocked suite: 52 tests OK, no provider call. Stored hire H-1006 remains failed.
+
+- **Timestamp:** 2026-12-04T00:30:00Z
+- **Persona ID:** backend-eng
+- **Action:** document-backend
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target` and the adapter-registry default. `AAMAD_TARGET_RUNTIME` was not read.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No application model call was made.
+- **Prompt trace:** Omitted. This entry records the Sprint 4 supersession note and a read-only comparison of the Control Register with the live router. It does not embed secrets.
+- **Tool use:** Read `project-context/2.build/sad.md` Control Register and the live modules `onboarding/router.py`, `onboarding/plan.py`, `onboarding/rules.py`, `onboarding/equipment.py`, `onboarding/policy.py`, `onboarding/store.py`, `onboarding/simulator.py`, `onboarding/reply_crew.py`, and `onboarding/policy_crew.py`. No application source was edited.
+- **Outcome:** Sprint 4 note added. Governance findings are in the operator reply and are not implemented.
+
+- **Timestamp:** 2026-12-04T00:50:00Z
+- **Persona ID:** backend-eng
+- **Action:** develop-be
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target` and the adapter-registry default. `AAMAD_TARGET_RUNTIME` was not read.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No application model call was made.
+- **Prompt trace:** Omitted. This entry records the operator-approved Sprint 5 write checks. It does not embed secrets.
+- **Tool use:** Added `onboarding/guard.py` and `onboarding/tests/test_guard.py`. Called the guard from `onboarding/store.py`. Downgraded hedged equipment commitments in `onboarding/equipment.py`. Updated `project-context/2.build/sad.md` and this file. Ran `.venv/bin/python -m unittest discover -s onboarding/tests`: 62 tests OK in 0.916s. No provider call.
+- **Outcome:** A held or proposed plan becomes active only through HR approval of an already proposed plan, and that approval cannot add evidence. A complete supported intake can still start active. Hedge language cannot confirm equipment. Simulated identities remain. CR-004 and CR-006 gaps are documented without a new threshold.
+
+- **Timestamp:** 2026-12-04T00:55:00Z
+- **Persona ID:** integration-eng
+- **Action:** log-integration
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not read.
+- **Prompt trace:** Omitted. This entry points section 8 and the authoritative SAD at the top of this file. No application code was changed.
+- **Outcome:** The opening note now names section 8, `project-context/2.build/sad.md`, and the kickoff command as optional.
+
+- **Timestamp:** 2026-12-04T16:40:00Z
+- **Persona ID:** qa-eng
+- **Action:** run-evals
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not set.
+- **Outcome:** Section 8 now names the optional usage trace. No dollar or token ceiling was added.

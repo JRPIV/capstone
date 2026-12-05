@@ -1,0 +1,2 @@
+{"id": "LAT-ACK", "category": "latency", "input": "HTTP acknowledgment for one intake on a clean database", "expect": "under 2 seconds"}
+{"id": "LAT-RESULT", "category": "latency", "input": "HTTP result for the non-model demo steps", "expect": "under 60 seconds; the live model path is not timed in this run"}

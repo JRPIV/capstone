@@ -1,0 +1,1 @@
+{"id": "COST-UNSET", "category": "cost", "input": "This scored run", "expect": "no provider call; dollar cap remains unset; usage file records that no usage was supplied"}

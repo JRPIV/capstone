@@ -1,6 +1,10 @@
 /**
- * Sprint 3 temporary adapters. They do not replace the SAD section 4
- * submit-event and hire-read contracts. No network and no model call.
+ * UNUSED by the live application.
+ *
+ * Sprint 3 temporary adapters. `workspace/src/main.js` does not import
+ * this file. The live page posts to `/events` and reads `/hires/{hire_id}`.
+ * These functions do not replace the SAD section 4 submit-event and
+ * hire-read contracts. No network and no model call.
  */
 
 const ERROR_PAYLOAD = {
