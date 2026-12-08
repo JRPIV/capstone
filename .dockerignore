@@ -1,7 +1,12 @@
 .venv
 .env
+.env.local
+.env.*.local
 .git
+.github
 onboarding/data
+**/*.sqlite
+**/*.sqlite3
 __pycache__
 **/__pycache__
 **/*.pyc

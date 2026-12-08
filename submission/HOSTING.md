@@ -1,95 +1,92 @@
 # Hosting handoff
 
-Prepared 2026-11-26. The public address is not created. Nothing in this file is a secret.
+Updated 2026-12-08. The approved host is local Docker Compose on this computer. Nothing in this file is a secret. There is no public address.
+
+The 2026-11-26 recommendation to create a Fly.io app is withdrawn. `fly.toml` is not in the repository. Do not run `fly auth login`, `fly apps create`, `fly volumes create`, `fly secrets set`, or `fly deploy`.
 
 ## Recommendation
 
-GitHub Pages cannot run this demonstration. The page is only the front of a Python process. That process writes a SQLite file and calls Gemini with `GEMINI_API_KEY`, which has to stay on the server.
+GitHub Pages cannot run this demonstration. The page is the front of a Python process. That process writes a SQLite file and, on a model route, calls Gemini with `GEMINI_API_KEY`. The key has to stay on the machine that runs the process.
 
-The smallest compatible host is one Fly.io app in Ashburn (`iad`): a shared 512 MB Machine, the Dockerfile in this repository, and a 1 GB Fly Volume mounted at `/data`. `fly.toml` already names that shape. Render can do the same job, but its free web service sleeps after 15 minutes and drops the SQLite file, and a persistent disk there requires a paid instance (published disk price $0.25 per GB per month, plus a paid compute plan that starts at $7 per month). Fly is the smaller bill for a short grading window.
+The Sprint 5 release runs that process in one local container. Compose publishes port 8000 on `127.0.0.1` only. The case file is the named volume `onboarding-sqlite`, mounted at `/data`. On this computer the Docker volume name is `capstone_onboarding-sqlite`. The full runbook is `project-context/3.deliver/deploy.md`.
 
-## Cost and account setup
+## What a local operator can and cannot do
 
-Prices below are Fly.io’s published rates for Ashburn as read on 2026-11-26 from [Fly.io resource pricing](https://docs.fly.io/about/pricing). They can change.
+`DEMO_ACCESS_TOKEN` stays empty for this release. The health response then reports `demo_lock: false`, and `POST /events` does not require a token. The hourly model counter is off while the token is empty.
 
-| Piece | Published price | This demo |
-|---|---|---|
-| Personal organization, no card | $1 of credit | Not enough for a month of the Machine below |
-| Personal organization after a card is added | $5 of usage per month | The intended ceiling |
-| `shared-cpu-1x`, 512 MB, running the whole month | $3.69 | Lower if the Machine auto-stops while idle |
-| Volume, 1 GB | $0.15 per GB per month, including while the Machine is stopped | $0.15 |
-| Volume snapshots | $0.08 per GB per month after the first 10 GB | Likely inside the free 10 GB for this file |
+The page is a simulator. The sender menu is not login. Refreshing the browser clears the case on screen and does not delete the SQLite row. Read the stored case with `GET /hires/{hire_id}`.
 
-A card is required to keep the $5 monthly credit. I have not created a Fly account, app, volume, or secret, and I have not attached a card. Creating them is the step that can start charges.
+`docker compose down` keeps the volume. `docker compose down -v` deletes it. Reset form on the page clears the form only. There is no public reset address. The people and the office stay fictional.
 
-Render’s free instance is not a substitute: it has an ephemeral disk, so a restart or a 15-minute idle period deletes the cases. Source: [Render free instances](https://render.com/docs/free) and [Render persistent disks](https://render.com/docs/disks), read 2026-11-26.
-
-## What a visitor can and cannot do
-
-`DEMO_ACCESS_TOKEN` is optional. Unset, this computer behaves as it does now: loopback only, no token, no model cap. Set on the host, the page asks for the token and every `POST /events` requires the header `X-Demo-Token`. A wrong or missing token returns 401 and writes nothing. The token is not in the page, the repository, the health response, or the logs. Give it to the professor in a separate message only after the host exists.
-
-Model starts are capped by `DEMO_MODEL_CALLS_PER_HOUR`, default 8, counted in the running process. Intake, replies that do not call a model, and a repeated completed event do not count. Over the limit the server returns 429 and does not call Gemini. Restarting the Machine clears that hour’s counter. It does not clear the SQLite file.
-
-There is one shared case file. A person who has the token can append events to the same demonstration the professor is watching. They cannot wipe it from the page. Reset stays the operator command `.venv/bin/python -m onboarding.reset_demo` on the host, or deleting the volume file. There is no public reset address. The people and the office stay fictional.
+A model route needs `GEMINI_API_KEY` in `.env` or the environment. Do not commit the key. Health and a non-model intake do not need it. Standard CI does not call Gemini and does not read the key.
 
 ## Local verification
 
-Docker is not installed on this computer, so the image was not built. The process the image runs was started on `127.0.0.1:8010` with a temporary SQLite file, `DEMO_ACCESS_TOKEN` set to a throwaway value, and `GEMINI_API_KEY` set to a stand-in so the real key was not used.
+Completed on 2026-12-07 and 2026-12-08. These checks used the local container and the deterministic suite. They did not call Gemini.
 
 | Check | Result |
 |---|---|
-| `GET /health` | 200, `status: ok`, `demo_lock: true` |
-| Page and `src/main.js` | 200. The page calls the same host. It does not call `127.0.0.1`. |
-| `POST /events` without the token | 401, `demo_lock`, no case written |
-| Intake with the token | 202 |
-| Health, page, script, and both responses | Did not contain the token or the stand-in key |
-| `.venv/bin/python -m unittest discover -s onboarding/tests -q` | 58 tests, 0.882s, OK. No Gemini call |
+| Image build from `requirements.lock` | Succeeded |
+| `docker compose` launch | Container started |
+| Container health | Healthy |
+| `GET /health` | `status: ok`, `demo_lock: false` |
+| Port mapping | `127.0.0.1:8000` only |
+| Employee intake | Active case, four tasks |
+| Stored cases | `H-1001` and `H-1002` still readable after a browser refresh |
+| Browser refresh | Screen returns to “No case loaded.” The database rows remain. |
+| Unit tests | 64 tests OK in 0.923s. No Gemini call. |
+| Syntax and indentation | `compileall` and `tabnanny` passed |
 
-The Dockerfile copies `requirements.txt`, `onboarding/`, and `workspace/` only. `.dockerignore` excludes `.env`, `.venv`, and `onboarding/data`. `docker-compose.yml` and `fly.toml` pass `GEMINI_API_KEY` and `DEMO_ACCESS_TOKEN` through the environment. Neither file contains a value.
+GitHub Actions is configured in `.github/workflows/ci.yml` and has not run on GitHub yet.
+
+The image copies `requirements.txt`, `requirements.lock`, `onboarding/`, and `workspace/`. `.dockerignore` excludes `.env`, `.venv`, and `onboarding/data`. Compose passes `GEMINI_API_KEY` and `DEMO_ACCESS_TOKEN` through the environment. Neither file contains a value.
 
 ## Recording fallback
 
-If the host stays off, record the local page for about four minutes with the script in `ASSIGNMENT.md`. Capture the held intake, the plan staying inactive until Alex Rivera approves it, and the Gemini answer with citation P2. QuickTime’s screen recording is enough. The recording does not need the API key, and it does not spend a visitor’s quota.
+Record the local page for about four minutes with the script in `ASSIGNMENT.md`. Capture the held intake, the plan staying inactive until Alex Rivera approves it, and, if a model route is shown, the Gemini answer with citation P2. QuickTime’s screen recording is enough. The recording does not need the API key.
 
-## Commands, after you say yes
+## Commands
 
-These are not run yet.
+From the repository root. Leave `DEMO_ACCESS_TOKEN` empty. Supply `GEMINI_API_KEY` only when a model route will be used.
 
 ```
-fly auth login
-fly apps create capstone-onboarding
-fly volumes create onboarding_data --region iad --size 1
-fly secrets set GEMINI_API_KEY=... DEMO_ACCESS_TOKEN=...
-fly deploy
+docker compose build
+docker compose up
+curl -sS http://127.0.0.1:8000/health
+docker compose down
 ```
 
-Use a new demo token for the secret. Do not reuse a value from `.env`, and do not paste either value into the repository. The app name in `fly.toml` can be changed if `capstone-onboarding` is already taken. After deploy, the working address is the `https://` host Fly prints. Send the token to the professor separately.
+Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remain.
 
 ## Sources
 
-- `onboarding/server.py`, `onboarding/demo_guard.py`, `onboarding/router.py`, `workspace/src/main.js`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `fly.toml`, `.env.example`.
-- Fly.io resource pricing, https://docs.fly.io/about/pricing, read 2026-11-26.
-- Render free web services, https://render.com/docs/free, and persistent disks, https://render.com/docs/disks, read 2026-11-26.
-- Local process check on `127.0.0.1:8010` and the 58-test run, both on 2026-11-26. Docker was not installed.
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `requirements.lock`, `.github/workflows/ci.yml`, `.env.example`.
+- `project-context/3.deliver/deploy.md`.
+- Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08.
 
 ## Assumptions
 
-- One grader, a short window, and fictional cases. A single Machine and a 1 GB volume are enough.
-- The $5 Fly credit still requires a card. The $1 no-card credit does not cover the Machine for a month.
-- Auto-stop is acceptable. The first request after a stop waits for the Machine to start.
-- Gemini billing is separate from Fly and remains on the existing key. The hourly cap is the control on that spend.
+- One operator, this computer, and fictional cases. One container and one SQLite volume are enough.
+- A public grader address is not part of this release. The recording is the fallback when a reviewer is not at the machine.
+- Gemini billing, when a model route is used, stays on the operator’s key. CI does not use that key.
 
 ## Open Questions
 
-- Whether to create the Fly app and attach a card. Not done.
-- The demo URL. There is none until that deploy finishes.
-- How the professor receives `DEMO_ACCESS_TOKEN`. It must stay out of the repository and out of the recording.
+- The GitHub Actions run is still pending. The workflow file is present and has not executed on GitHub.
+- There is no public demo URL. This release does not create one.
 
 ## Audit
 
-- **Persona:** devops.eng, recorded in this session because a separate persona process was not run.
-- **Action:** prepare deployment configuration and the hosting handoff. No app, volume, secret, or deploy was created.
+- **Persona:** devops-eng
+- **Action:** prepare deployment configuration and the hosting handoff. No Fly app, volume, secret, or deploy was created.
 - **Timestamp:** 2026-11-26T22:45:00Z
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset.
-- **Prompt trace:** omitted. This handoff names controls and prices. It does not include a model prompt or a secret.
-- **Doc sync:** no updates to README or the build artifacts. The default local server is still `127.0.0.1:8000` when `ONBOARDING_HOST` and `PORT` are unset. `submission/ASSIGNMENT.md` now points here and records the 58-test run.
+- **Prompt trace:** omitted. No product prompt and no secret.
+- **Outcome:** The original handoff recommended Fly.io. That recommendation is withdrawn below.
+
+- **Persona ID:** devops-eng
+- **Action:** document-deploy
+- **Timestamp:** 2026-12-08T05:02:16Z
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
+- **Prompt trace:** omitted. This handoff names the local host. It does not include a model prompt or a secret.
+- **Outcome:** Fly.io instructions replaced with local Docker Compose. No application code, Compose file, workflow, or commit was changed.

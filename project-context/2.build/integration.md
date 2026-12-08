@@ -250,7 +250,7 @@ Still open:
 
 ## 11. Open Questions
 
-1. Whether to create the Fly.io app and publish a demo URL. The operator left the host off on 2026-11-26.
+1. The Sprint 5 local release does not create a Fly.io app or a public URL. `fly.toml` is removed. Local Compose publishes port 8000 on 127.0.0.1 only. See `project-context/3.deliver/deploy.md`.
 2. Policy wording outside the recorded detector table remains manual review or an HR referral.
 3. How the SAD’s retry-layer note and provider-wide circuit breaker should be closed. The running model tasks use one provider attempt and no circuit breaker.
 4. The 60-second polling sentence was not produced in the recorded browser sessions.
@@ -389,3 +389,10 @@ Still open:
 - **Action:** run-evals
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not set.
 - **Outcome:** The open cost item now says usage is recorded only when `ONBOARDING_TRACE_DIR` is set. No ceiling was added.
+
+- **Timestamp:** 2026-12-07T22:23:34Z
+- **Persona ID:** devops-eng
+- **Action:** sync-docs
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset. Resolved from `aamad.config.yml` `runtime.target`.
+- **Prompt trace:** Omitted. This entry records one approved sentence. It does not include a product prompt or a secret.
+- **Outcome:** Open question 1 now records that the Sprint 5 release uses local Compose and does not create a Fly.io app. Application code was not changed.
