@@ -197,7 +197,7 @@ A warning about an unclosed socket can appear in the automated tests. The tests 
 
 Evaluators do not need this section. Start, stop, health, backup, and rollback are in `project-context/3.deliver/deploy.md`. Follow that runbook rather than a public host. The withdrawn Fly.io steps are not part of this demonstration.
 
-Saved cases stay when the on-screen case is cleared. They are removed only by the delete step named in the runbook. On this computer, 64 automated tests passed. GitHub has not run the checks yet.
+Saved cases stay when the on-screen case is cleared. They are removed only by the delete step named in the runbook. On this computer, 64 automated tests passed. GitHub Actions has also run Lint, Test, and Build successfully on the Sprint 5 push to `main`. That run checks the project. It does not deploy the application or put it on a public website.
 
 ## Sources
 
@@ -218,7 +218,6 @@ Saved cases stay when the on-screen case is cleared. They are removed only by th
 
 ## Open Questions
 
-- GitHub Actions has not run yet. The local checks have.
 - There is still no control that only redisplays a saved case after a refresh.
 - Policy wording outside the examples, and a provider-wide stop after repeated language-service failures, remain open in the architecture notes. This guide does not change them.
 
@@ -239,3 +238,11 @@ Saved cases stay when the on-screen case is cleared. They are removed only by th
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target` and the image setting.
 - **Prompt trace:** Omitted. No product prompt and no secret.
 - **Outcome:** The same guide now separates what the demonstration does from later work, points installation and rollback at `deploy.md`, and states that refresh and **Reset form** clear only the screen. Application code, deployment files, and CI were not changed.
+
+- **Timestamp:** 2026-12-08T06:00:34Z
+- **Persona ID:** devops-eng
+- **Action:** document-deploy
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target` and the image setting.
+- **Prompt trace:** Omitted. No product prompt and no secret.
+- **Tool use:** Updated the CI status sentences to match GitHub Actions run 47998278637. Did not change application code, deployment files, or CI configuration. Did not commit.
+- **Outcome:** The guide now says Lint, Test, and Build succeeded on the Sprint 5 push. That run is a check, not a public deployment.

@@ -37,7 +37,7 @@ Completed on 2026-12-07 and 2026-12-08. These checks used the local container an
 | Unit tests | 64 tests OK in 0.923s. No Gemini call. |
 | Syntax and indentation | `compileall` and `tabnanny` passed |
 
-GitHub Actions is configured in `.github/workflows/ci.yml` and has not run on GitHub yet.
+GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) completed with conclusion `success` on the push of commit `0b1546ed05db0ea81c14e346b901fe55ca86626c` to `main`. Lint, Test, and Build each succeeded. Build includes the runner health smoke. That run checks the repository. It does not start Compose on this computer, publish an image, or create a public address. Launch stays the manual commands below.
 
 The image copies `requirements.txt`, `requirements.lock`, `onboarding/`, and `workspace/`. `.dockerignore` excludes `.env`, `.venv`, and `onboarding/data`. Compose passes `GEMINI_API_KEY` and `DEMO_ACCESS_TOKEN` through the environment. Neither file contains a value.
 
@@ -63,6 +63,7 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 - `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `requirements.lock`, `.github/workflows/ci.yml`, `.env.example`.
 - `project-context/3.deliver/deploy.md`.
 - Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08.
+- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08.
 
 ## Assumptions
 
@@ -72,7 +73,6 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 
 ## Open Questions
 
-- The GitHub Actions run is still pending. The workflow file is present and has not executed on GitHub.
 - There is no public demo URL. This release does not create one.
 
 ## Audit
@@ -90,3 +90,10 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
 - **Prompt trace:** omitted. This handoff names the local host. It does not include a model prompt or a secret.
 - **Outcome:** Fly.io instructions replaced with local Docker Compose. No application code, Compose file, workflow, or commit was changed.
+
+- **Persona ID:** devops-eng
+- **Action:** document-deploy
+- **Timestamp:** 2026-12-08T06:09:00Z
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
+- **Prompt trace:** omitted. This handoff records the completed GitHub Actions run. It does not include a model prompt or a secret.
+- **Outcome:** The handoff now records Lint, Test, and Build as successful on the Sprint 5 push to `main`. That run is a check. Local Compose remains a manual launch. No other file was changed, and nothing was committed.

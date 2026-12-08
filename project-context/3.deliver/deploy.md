@@ -76,10 +76,10 @@ Accepted evaluation gaps, not passing criteria: no live P1; most rows used deter
 | Browser refresh | The page returns to “No case loaded.” The stored rows remain. This matches the workspace: the visible case is in memory for the event that just ran. |
 | Unit tests | 64 tests OK in 0.923s on 2026-12-08. No Gemini call. |
 | Local syntax and indentation | `compileall` and `tabnanny` passed on `onboarding` |
+| GitHub Actions | Push of `0b1546ed05db0ea81c14e346b901fe55ca86626c` to `main`. Run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) completed `success` on 2026-12-08. |
+| Lint, Test, and Build | Each job succeeded. Build ran after Lint and Test and includes the runner health smoke. |
 
-**Pending validation**
-
-GitHub Actions is configured and has not executed on GitHub. No pull request and no push have run `.github/workflows/ci.yml`. The CI health smoke script has not run on a GitHub runner. The local health result above is the operator’s manual check, not a GitHub log.
+The local health result above is the operator’s check of this computer. The GitHub Build job is a separate runner check. Neither result deploys the application, publishes an image, or opens a public address. The workflow has no deploy job. A later push to `main`, or a pull request into `main`, runs the same three checks again.
 
 ### 3. Environment and access
 
@@ -186,7 +186,7 @@ docker compose down
 
 A token-free start should report `"status": "ok"` and `"demo_lock": false`. `docker compose ps` should show `127.0.0.1:8000->8000/tcp`. After an intake, `GET /hires/{hire_id}` returns the case. Refreshing the browser clears the on-screen case and leaves the database row in place.
 
-**GitHub check, still pending.** Push the workflow branch and open a pull request into `main`, or push to `main`. The Actions tab should show Lint, Test, and Build. It should not show a deploy job. That run has not happened.
+**GitHub check.** The push to `main` at commit `0b1546ed` has run. Lint, Test, and Build succeeded. The Actions page should show those three jobs and no deploy job. A later change is checked the same way. A green run does not start Compose on this computer and does not create a public host. Launch remains the manual commands above.
 
 ### Future Work
 
@@ -212,6 +212,7 @@ These items are outside the local MVP. They are not part of this release.
 - `.env.example`, `requirements.txt`, `requirements.lock`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.github/workflows/ci.yml`.
 - `onboarding/server.py`, `onboarding/router.py`, `onboarding/demo_guard.py`, `workspace/src/main.js`.
 - Operator validation on 2026-12-07 and the read-only hire retrieval the same day. Local unittest, `compileall`, and `tabnanny` on 2026-12-08.
+- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08.
 - `setup.md` is absent.
 
 ## Assumptions
@@ -225,7 +226,6 @@ These items are outside the local MVP. They are not part of this release.
 
 ## Open Questions
 
-- GitHub has not run `.github/workflows/ci.yml`. The local lint and test commands have run. The runner result is still open.
 - Product spend, `max_rpm`, and a numeric CR-006 ceiling remain PRD Open Question 2.
 - A dependency vulnerability scan is not required to close the local MVP. It is still not a passing control.
 - Policy paraphrase coverage and a provider-wide circuit breaker stay with the SAD. They are not deployment questions.
@@ -269,3 +269,12 @@ These items are outside the local MVP. They are not part of this release.
 - **Prompt trace:** Omitted. This action writes the runbook and the hosting handoff. It does not include a product prompt or a secret.
 - **Tool use:** Read the deploy template, the existing runbook, `submission/HOSTING.md`, `.env.example`, the workflow, and SAD sections 4 and 10. Read the Docker volume name `capstone_onboarding-sqlite`. Did not change application code, Compose, the Dockerfile, the workflow, or the lock. Did not call Gemini. Did not commit.
 - **Outcome:** Runbook completed on the template headings, with completed and pending validation separated. `submission/HOSTING.md` now describes local Compose. The 2026-11-26 Fly instructions are withdrawn.
+
+- **Timestamp:** 2026-12-08T06:00:34Z
+- **Persona ID:** devops-eng
+- **Action:** document-deploy
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target` and the image setting. Warning: the environment variable was not set in the shell.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor for this artifact. Temperature and max_tokens were not set by this persona. No application model call was made.
+- **Prompt trace:** Omitted. This action records the completed GitHub Actions run. It does not include a product prompt or a secret.
+- **Tool use:** Read the GitHub Actions run 47998278637 and its three jobs. Did not change application code, Compose, the Dockerfile, the workflow, or the lock. Did not call Gemini. Did not commit.
+- **Outcome:** The runbook now records Lint, Test, and Build as successful on the Sprint 5 push to `main`. EC-008 remains not passed. Security approval remains local-only. The workflow still does not deploy.
