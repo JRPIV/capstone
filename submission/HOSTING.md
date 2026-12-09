@@ -1,6 +1,6 @@
 # Hosting handoff
 
-Updated 2026-12-08. The approved host is local Docker Compose on this computer. Nothing in this file is a secret. There is no public address.
+Updated 2026-12-08 for the final demonstration. The approved host is local Docker Compose on this computer. Nothing in this file is a secret. There is no public address.
 
 The 2026-11-26 recommendation to create a Fly.io app is withdrawn. `fly.toml` is not in the repository. Do not run `fly auth login`, `fly apps create`, `fly volumes create`, `fly secrets set`, or `fly deploy`.
 
@@ -14,7 +14,7 @@ The Sprint 5 release runs that process in one local container. Compose publishes
 
 `DEMO_ACCESS_TOKEN` stays empty for this release. The health response then reports `demo_lock: false`, and `POST /events` does not require a token. The hourly model counter is off while the token is empty.
 
-The page is a simulator. The sender menu is not login. Refreshing the browser clears the case on screen and does not delete the SQLite row. Read the stored case with `GET /hires/{hire_id}`.
+The page is a simulator. The sender menu is not login. **Case position** shows four milestones, the next person, Process steps, and blockers. **Activity** labels each event as rules only, an assistant reading, or an HR decision. A new case fills **Hire id** when the field is empty or still holds the previous case’s id. An id typed by hand stays. Refreshing the browser clears the case on screen and does not delete the SQLite row. Read the stored case with `GET /hires/{hire_id}`.
 
 `docker compose down` keeps the volume. `docker compose down -v` deletes it. Reset form on the page clears the form only. There is no public reset address. The people and the office stay fictional.
 
@@ -34,16 +34,25 @@ Completed on 2026-12-07 and 2026-12-08. These checks used the local container an
 | Employee intake | Active case, four tasks |
 | Stored cases | `H-1001` and `H-1002` still readable after a browser refresh |
 | Browser refresh | Screen returns to “No case loaded.” The database rows remain. |
-| Unit tests | 64 tests OK in 0.923s. No Gemini call. |
+| Unit tests, earlier the same day | 64 tests OK in 0.923s. No Gemini call. |
 | Syntax and indentation | `compileall` and `tabnanny` passed |
+| Final local QA, later on 2026-12-08 | 64 tests OK in 0.953s. No provider call. Rendered Riley’s automatic activation, Jordan’s held path through HR approval, Case position, Process steps, equipment uncertainty, confirmation, and revocation, the policy Activity label, hire-id targeting, and event-id retry. Functional MVP pass. EC-008 is not passed. The Blocked equipment chip was not rendered. That is an untested page scenario, not a defect. |
 
-GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) completed with conclusion `success` on the push of commit `0b1546ed05db0ea81c14e346b901fe55ca86626c` to `main`. Lint, Test, and Build each succeeded. Build includes the runner health smoke. That run checks the repository. It does not start Compose on this computer, publish an image, or create a public address. Launch stays the manual commands below.
+These checks are not the same evidence.
+
+| Evidence | What it covers | What it does not cover |
+|---|---|---|
+| GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) | Previous success. Lint, Test, and Build on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`, pushed to `main` on 2026-12-08. Build includes the runner health smoke. | The final Case position workspace and the final QA report. CI for the final release is pending until that tree is pushed. |
+| Latest local QA | The 64-test run in 0.953s and the rendered demonstration above. Stand-in drafts. No Gemini call. | A GitHub run of that same tree. A new live model call. |
+| Previously validated live model | The 2026-11-26 P2 answer and equipment reply. List-price estimate $0.0008476. Not an invoice. | EC-008. The final QA pass did not repeat this call. |
+
+The GitHub run checks the repository at that commit. It does not start Compose on this computer, publish an image, or create a public address. The workflow has no deploy job. Launch stays the manual commands below. A later push to `main`, or a pull request into `main`, runs Lint, Test, and Build again. That run is still pending for the final workspace.
 
 The image copies `requirements.txt`, `requirements.lock`, `onboarding/`, and `workspace/`. `.dockerignore` excludes `.env`, `.venv`, and `onboarding/data`. Compose passes `GEMINI_API_KEY` and `DEMO_ACCESS_TOKEN` through the environment. Neither file contains a value.
 
 ## Recording fallback
 
-Record the local page for about four minutes with the script in `ASSIGNMENT.md`. Capture the held intake, the plan staying inactive until Alex Rivera approves it, and, if a model route is shown, the Gemini answer with citation P2. QuickTime’s screen recording is enough. The recording does not need the API key.
+Record the local page with the script in `ASSIGNMENT.md` under “Demonstration script.” Show Jordan Lee’s held intake, Sam Ortiz’s role reply, and Alex Rivera’s approval, including Process steps and the “HR decision” Activity row. Then show Riley Chen’s complete intake activating without HR approval. Do not clear **Hire id** before Riley. The field moves when it still holds Jordan’s id. Continue on Riley for the policy question, the uncertain equipment reply, the loaner commitment, and the revocation when those steps are in the recording. A policy question or an equipment reply calls Gemini only when `GEMINI_API_KEY` is set. The final QA already showed those screens with stand-in drafts. QuickTime’s screen recording is enough. The recording does not need the API key in the picture.
 
 ## Commands
 
@@ -62,8 +71,9 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 
 - `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `requirements.lock`, `.github/workflows/ci.yml`, `.env.example`.
 - `project-context/3.deliver/deploy.md`.
-- Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08.
-- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08.
+- Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08, including the final QA run of 64 tests in 0.953s.
+- `submission/ASSIGNMENT.md` demonstration script and `project-context/2.build/qa.md`.
+- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08. That commit is not the final workspace.
 
 ## Assumptions
 
@@ -74,6 +84,7 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 ## Open Questions
 
 - There is no public demo URL. This release does not create one.
+- CI for the final workspace is pending. The last green GitHub run is commit `0b1546ed`.
 
 ## Audit
 
@@ -97,3 +108,10 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
 - **Prompt trace:** omitted. This handoff records the completed GitHub Actions run. It does not include a model prompt or a secret.
 - **Outcome:** The handoff now records Lint, Test, and Build as successful on the Sprint 5 push to `main`. That run is a check. Local Compose remains a manual launch. No other file was changed, and nothing was committed.
+
+- **Persona ID:** devops-eng
+- **Action:** document-deploy
+- **Timestamp:** 2026-12-08T16:40:00-08:00
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
+- **Prompt trace:** omitted. This handoff names the local host and the demonstration script. It does not include a model prompt or a secret.
+- **Outcome:** The recording fallback now follows the final demonstration script, including Case position, Process steps, Riley’s automatic activation, and the equipment continuation. The 64-test final QA pass is recorded separately from the previous GitHub success. CI for the final workspace remains pending. No deployment configuration, application code, or other document was changed. Nothing was committed.

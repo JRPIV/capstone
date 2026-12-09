@@ -6,7 +6,7 @@
 
 ## Context & Instructions
 
-This runbook records the Sprint 5 local delivery. It does not embed secrets. CI and image configuration already exist. This action does not change them.
+This runbook records the final local delivery after the Case position increment and the 2026-12-08 QA pass. It does not embed secrets. CI and image configuration already exist. This action does not change them.
 
 ## Input Requirements
 
@@ -18,7 +18,9 @@ This runbook records the Sprint 5 local delivery. It does not embed secrets. CI 
 
 ### 1. Release scope
 
-Version `sprint-5-local`. One local Python process serves the workspace and the case API, stores synthetic hires in SQLite, and calls CrewAI only to draft an equipment reading or an in-pack policy answer. Python applies the rules and writes the case. HR approves a plan that was held for a missing role.
+Version `sprint-5-local`. Final reconciliation 2026-12-08. One local Python process serves the workspace and the case API, stores synthetic hires in SQLite, and calls CrewAI only to draft an equipment reading or an in-pack policy answer. Python applies the rules and writes the case. HR approves a plan that was held for a missing role.
+
+The workspace shows Case position with four milestones (Record, Role, Plan, Day one), the next person and the action under that name, blockers, and Process steps with the responsible person. Activity labels each event as rules only, an assistant reading, or an HR decision. Intake generates the event id before send. An unchanged retry keeps that id. Changed intake contents receive a new id. The hire-id field follows the case on screen unless the operator typed a different id.
 
 **In this release:** FR-01 through FR-07, BR-1 through BR-7, Customer Support Representative including the alias “CSR,” Austin, policy passages P1–P4, `POST /events`, `GET /hires/{hire_id}`, `GET /health`, and a repeatable local launch.
 
@@ -26,10 +28,10 @@ Version `sprint-5-local`. One local Python process serves the workspace and the 
 
 | Gate | Status | Scoped limitation |
 |---|---|---|
-| QA | Met for this MVP | 64 unit tests passed with no provider call. Functional evaluation approved. An overall pass was not claimed. |
-| Evals | Present and required | D1–D12 and the live P2 answer are approved for this MVP. EC-008 is not passed. |
+| QA | Met for this MVP | Final local pass on 2026-12-08. 64 unit tests in 0.953s, no provider call, and a rendered acceptance pass. No material defect. Functional evaluation remains the earlier approval. |
+| Evals | Present and required | D1–D12 and the live P2 answer were approved on 2026-12-05. EC-008 is not passed. The final QA pass did not repeat a live model call. |
 | Security | Approved for the local demonstration on 2026-12-04 | Public deployment is not approved. CR-004 and CR-006 remain drifted. Simulated identity is an accepted local limitation, not a production control. |
-| UX review | Present, and it does not cover this page | The review is the Sprint 3 page. No Playwright baseline exists. |
+| UX review | Present for the live workspace | `ux-review.md` covers the 2026-12-08 Case position review. QA later rendered equipment, Ready, and the start-date change with stand-in drafts. No Playwright baseline exists. Sequential Tab order was not demonstrated. |
 
 Accepted evaluation gaps, not passing criteria: no live P1; most rows used deterministic checks or simulated drafts; the live sample is one policy question and one hedged equipment reply; total spend is unverified; the sample does not establish production-level AI reliability.
 
@@ -79,7 +81,18 @@ Accepted evaluation gaps, not passing criteria: no live P1; most rows used deter
 | GitHub Actions | Push of `0b1546ed05db0ea81c14e346b901fe55ca86626c` to `main`. Run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) completed `success` on 2026-12-08. |
 | Lint, Test, and Build | Each job succeeded. Build ran after Lint and Test and includes the runner health smoke. |
 
-The local health result above is the operator’s check of this computer. The GitHub Build job is a separate runner check. Neither result deploys the application, publishes an image, or opens a public address. The workflow has no deploy job. A later push to `main`, or a pull request into `main`, runs the same three checks again.
+**Validation ledger.** These checks are not the same evidence.
+
+| Evidence | What it covers | What it does not cover |
+|---|---|---|
+| GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) | Previously successful Lint, Test, and Build on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`, pushed to `main` on 2026-12-08. Build includes the runner health smoke. | The final Case position workspace, the 2026-12-08 QA report, and this runbook reconciliation. Those are not in that commit. CI for the final release is pending until those files are pushed. |
+| Latest local QA, 2026-12-08 | 64 tests OK in 0.953s. Rendered Riley, Jordan held, process steps, next action, blockers, hire-id targeting, event-id replay, and `event_mismatch`. | A GitHub run of that same tree. Visual regression. Sequential Tab order. The Blocked equipment chip on the page. |
+| Latest deterministic and stand-in validation | The unit suite and the rendered equipment, policy, Ready, and start-date cases. Drafts were injected. Replaying a stored event returned 202 and did not call a provider. | A new live Gemini call. |
+| Previously validated live-model behavior | The operator-approved P2 answer and the one hedged equipment reply. List-price estimate $0.0008476. That is not an invoice. | EC-008. A live P1 question. Production AI reliability. The final QA pass did not repeat this call. |
+
+The local health result above is the operator’s check of this computer. The GitHub Build job is a separate runner check of an earlier commit. Neither result deploys the application, publishes an image, or opens a public address. The workflow has no deploy job. A later push to `main`, or a pull request into `main`, runs the same three checks again. That run is still pending for the final workspace.
+
+**Untested page scenario, not a defect.** UX-112, the Blocked equipment chip after “No loaner.”, was not rendered in the final QA pass. D5 in the unit suite already checks that denial. QA recorded no material defect.
 
 ### 3. Environment and access
 
@@ -186,7 +199,7 @@ docker compose down
 
 A token-free start should report `"status": "ok"` and `"demo_lock": false`. `docker compose ps` should show `127.0.0.1:8000->8000/tcp`. After an intake, `GET /hires/{hire_id}` returns the case. Refreshing the browser clears the on-screen case and leaves the database row in place.
 
-**GitHub check.** The push to `main` at commit `0b1546ed` has run. Lint, Test, and Build succeeded. The Actions page should show those three jobs and no deploy job. A later change is checked the same way. A green run does not start Compose on this computer and does not create a public host. Launch remains the manual commands above.
+**GitHub check.** The push to `main` at commit `0b1546ed` has run. Lint, Test, and Build succeeded. The Actions page should show those three jobs and no deploy job. That success is the previous run. It does not cover the final workspace until a new push runs the same three jobs. A green run does not start Compose on this computer and does not create a public host. Launch remains the manual commands above.
 
 ### Future Work
 
@@ -202,7 +215,7 @@ These items are outside the local MVP. They are not part of this release.
 
 ## Sources
 
-- `project-context/2.build/qa.md`. 64 tests. Functional approval. EC-008 not passed.
+- `project-context/2.build/qa.md`. Final local pass, 2026-12-08. 64 tests in 0.953s. Functional MVP verdict: pass. EC-008 not passed. UX-112 Blocked chip not rendered.
 - `project-context/2.build/evals.md`. Section 9 results and Production Monitoring Recommendations.
 - `project-context/2.build/security.md`. Local-demonstration approval and the control-register evidence.
 - `project-context/2.build/sad.md`. Pattern Decision, Control Register, Production Shape, §5, and §10.
@@ -219,15 +232,16 @@ These items are outside the local MVP. They are not part of this release.
 
 - `project-context/2.build/sad.md` is the architecture for this release.
 - Local Compose is simulated production only as a repeatable launch on this computer. It is not an uptime SLA.
-- The two stored Riley Chen cases, `H-1001` and `H-1002`, are the intake evidence from the manual validation. Both remained readable after the browser was refreshed.
+- The two stored Riley Chen cases, `H-1001` and `H-1002`, are the intake evidence from the 2026-12-07 container check. Both remained readable after the browser was refreshed. Later QA hires used a temporary database that was removed.
 - The $1 figure is an evaluation cap. It is not CR-006.
-- `ux-review.md` does not certify the current workspace. QA browser smoke covered the integrated path and is not a visual baseline.
+- `ux-review.md` is the 2026-12-08 rendered review of the live workspace. It is not a Playwright baseline. The final QA pass is the later evidence for equipment, Ready, and the start-date change.
 - `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolution is `aamad.config.yml` and the image setting `crewai`.
 
 ## Open Questions
 
 - Product spend, `max_rpm`, and a numeric CR-006 ceiling remain PRD Open Question 2.
 - A dependency vulnerability scan is not required to close the local MVP. It is still not a passing control.
+- CI for the final workspace is pending. The last green GitHub run is commit `0b1546ed`.
 - Policy paraphrase coverage and a provider-wide circuit breaker stay with the SAD. They are not deployment questions.
 - Whether to add `pyproject.toml` so a later change can produce `uv.lock`. The image does not need it.
 
@@ -278,3 +292,12 @@ These items are outside the local MVP. They are not part of this release.
 - **Prompt trace:** Omitted. This action records the completed GitHub Actions run. It does not include a product prompt or a secret.
 - **Tool use:** Read the GitHub Actions run 47998278637 and its three jobs. Did not change application code, Compose, the Dockerfile, the workflow, or the lock. Did not call Gemini. Did not commit.
 - **Outcome:** The runbook now records Lint, Test, and Build as successful on the Sprint 5 push to `main`. EC-008 remains not passed. Security approval remains local-only. The workflow still does not deploy.
+
+- **Timestamp:** 2026-12-08T16:25:00-08:00
+- **Persona ID:** devops-eng
+- **Action:** prepare-release, document-deploy
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target`. Warning: the environment variable was not set in the shell.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor for this artifact. Temperature and max_tokens were not set by this persona. No application model call was made.
+- **Prompt trace:** Omitted. This action reconciles the runbook with the final QA report. It does not include a product prompt or a secret.
+- **Tool use:** Read `qa.md`, `ux-review.md`, the user guide, and the existing runbook. Did not change application code, Compose, the Dockerfile, the workflow, or the lock. Did not call Gemini. Did not commit.
+- **Outcome:** Release scope now includes the final Case position workspace. The validation ledger separates the previous GitHub success, the latest local QA pass, the earlier live-model approval, and the pending CI run for the uncommitted final tree. UX-112 remains an untested page scenario, not a defect. EC-008 and local-only security approval remain.

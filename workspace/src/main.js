@@ -21,6 +21,64 @@ const WORDS = {
   blocked: "Blocked",
 };
 
+const HR_PERSON = { name: "Alex Rivera", role: "HR coordinator" };
+
+const ACTOR_NAMES = {
+  "actor-alex-rivera": "Alex Rivera",
+  "actor-taylor-brooks": "Taylor Brooks",
+  "actor-sam-ortiz": "Sam Ortiz",
+  "actor-morgan-hale": "Morgan Hale",
+  "actor-jordan-lee": "Jordan Lee",
+  "actor-riley-chen": "Riley Chen",
+};
+
+const REASON_NEXT = [
+  { reason: "Policy acknowledgment is not complete.", task: "Policy acknowledgment", action: "Record the policy acknowledgment." },
+  { reason: "Equipment is not confirmed.", task: "Equipment readiness", action: "Confirm a device for the start date." },
+  { reason: "No permitted device is available by the start date.", task: "Equipment readiness", action: null },
+  { reason: "The first-day meeting is not confirmed.", task: "First-day meeting", action: "Confirm the meeting for the current start date." },
+];
+
+const RULE_SENTENCE = {
+  active_plan: "The plan is active. This case did not require an approval hold.",
+  held_for_missing_role: "The role was not on the intake. No tasks were created.",
+  hr_review_unsupported: "This role or location is waiting for HR review. No tasks were created.",
+  proposed_plan: "A plan was proposed. It is not active until HR approves it.",
+  approve_held_plan: "HR approved the held plan. The plan is active. Approval does not confirm missing evidence.",
+  escalation_disposition: "HR recorded an escalation decision. Missing evidence stays missing.",
+  follow_up: "A follow-up was sent. The task was not confirmed.",
+  confirmed: "The case confirmed this fact.",
+  escalated: "The issue was escalated to HR.",
+  contextual_denial: "No permitted device is available by the start date.",
+  unchanged_reply: "This reply was already recorded. No additional work was added.",
+  published: "A policy answer was published from the approved passage.",
+  manual_review: "No policy conclusion was published.",
+  outside_the_pack: "Outside the pack. Routed to HR. No policy answer was published.",
+  sender_cannot_establish_equipment: "This person cannot confirm equipment. The message was kept.",
+  role_follow_up: "The case asked the manager to confirm the role.",
+  start_date_change: "The start date was updated. Completed work stays complete.",
+  task_acknowledge: "The policy acknowledgment was recorded.",
+  task_confirm: "The meeting was confirmed for the current start.",
+  task_held: "The meeting was recorded as held.",
+  task_assigned: "Orientation was assigned.",
+  task_complete: "The task was recorded complete.",
+  task_update_retained: "The update was kept. It did not change the task.",
+};
+
+const DEVICE_WORDS = {
+  assigned_laptop: "Assigned laptop",
+  permitted_loaner: "Permitted loaner",
+  unspecified: "Device not specified",
+};
+
+const POSTURE_WORDS = {
+  explicit_commitment: "Commitment",
+  possibility: "Possibility",
+  delivery_estimate: "Delivery estimate",
+  denial: "Denial",
+  revocation: "Revocation",
+};
+
 const LOST_CONTACT =
   "The page lost contact with the API. The outcome of this event is unknown. It is not recorded as a failed event. Retry sends the same event again.";
 
@@ -37,6 +95,26 @@ const JORDAN_BODY = {
 
 const JORDAN_FACTS =
   "Jordan Lee, start 2026-03-02, role blank, office Austin, manager Sam Ortiz";
+
+const REVIEW_BODY = {
+  employee_name: "Riley Chen",
+  start_date: "2026-03-16",
+  role: "Customer Support Representative",
+  office: "Dallas",
+  manager_name: "Morgan Hale",
+};
+
+const REVIEW_FACTS =
+  "Riley Chen, start 2026-03-16, role Customer Support Representative, office Dallas, manager Morgan Hale";
+
+const ACTOR_ROLES = {
+  "actor-alex-rivera": "HR coordinator",
+  "actor-taylor-brooks": "IT fulfiller",
+  "actor-sam-ortiz": "Hiring manager",
+  "actor-morgan-hale": "Hiring manager",
+  "actor-jordan-lee": "New hire",
+  "actor-riley-chen": "New hire",
+};
 
 const ACTORS = {
   "actor-alex-rivera": "hr_coordinator",
@@ -107,6 +185,8 @@ const scenarioClock = document.querySelector("#scenario-clock");
 const statusLine = document.querySelector("#status-line");
 const attention = document.querySelector("#attention");
 const completion = document.querySelector("#completion");
+const positionHeading = document.querySelector("#position-heading");
+const positionBody = document.querySelector("#position-body");
 const approveDialog = document.querySelector("#approve-dialog");
 const approveCopy = document.querySelector("#approve-copy");
 const approveConfirm = document.querySelector("#approve-confirm");
@@ -130,9 +210,17 @@ let validationError = false;
 let updatedAt = null;
 let statusText = "";
 let savedEventId = null;
+let savedIntakeKey = null;
+let intakeDispatched = false;
 let recordedHireId = null;
 let replayNote = false;
 let replyValidation = "";
+let displayedHireId = null;
+let hireIdManual = false;
+
+hireIdInput.addEventListener("input", () => {
+  hireIdManual = true;
+});
 
 scenarioSelect.addEventListener("change", () => {
   if (scenarioSelect.value) {
@@ -155,7 +243,7 @@ eventTypeSelect.addEventListener("change", () => {
     senderSelect.value = defaults[eventTypeSelect.value];
   }
   if (TRACKED.has(eventTypeSelect.value)) {
-    if (!hireIdInput.value.trim() && lastVerified) {
+    if (!hireIdInput.value.trim() && lastVerified && !hireIdManual) {
       hireIdInput.value = lastVerified.hire_id;
     }
     if (!replyEventInput.value.trim()) {
@@ -217,6 +305,8 @@ resetButton.addEventListener("click", () => {
   eventTypeSelect.value = "intake";
   replyBody.value = "";
   savedEventId = null;
+  savedIntakeKey = null;
+  intakeDispatched = false;
   lastSubmitted = null;
   updatedAt = new Date();
   render();
@@ -302,17 +392,53 @@ retryButton.addEventListener("click", () => {
   begin(again);
 });
 
+function intakeContentsKey(snapshot) {
+  return JSON.stringify({
+    scenario_id: snapshot.scenario_id,
+    body: snapshot.body,
+    occurred_at: snapshot.occurred_at,
+  });
+}
+
 function snapshotFor(scenarioId) {
-  if (!savedEventId) {
+  const bodies = {
+    "jordan-blank": JORDAN_BODY,
+    "review-office": REVIEW_BODY,
+  };
+  const clocks = {
+    "jordan-blank": "2026-02-27T09:00:00-06:00",
+    "review-office": "2026-03-13T10:00:00-05:00",
+  };
+  const body = structuredClone(bodies[scenarioId] || RILEY_BODY);
+  const occurred_at = clocks[scenarioId] || "2026-03-13T09:00:00-05:00";
+  const key = intakeContentsKey({ scenario_id: scenarioId, body, occurred_at });
+  const replacing = Boolean(savedEventId && intakeDispatched && key !== savedIntakeKey);
+  if (!savedEventId || replacing) {
     savedEventId = crypto.randomUUID();
+    intakeDispatched = false;
   }
+  savedIntakeKey = key;
   return {
     scenario_id: scenarioId,
     event_id: savedEventId,
-    body: structuredClone(scenarioId === "jordan-blank" ? JORDAN_BODY : RILEY_BODY),
-    occurred_at:
-      scenarioId === "jordan-blank" ? "2026-02-27T09:00:00-06:00" : "2026-03-13T09:00:00-05:00",
+    body,
+    occurred_at,
+    fresh_intake: replacing,
   };
+}
+
+function syncActionTarget(nextHireId) {
+  if (!nextHireId || nextHireId === displayedHireId) {
+    return;
+  }
+  const previous = displayedHireId;
+  const field = hireIdInput.value.trim();
+  const typedOther = hireIdManual && field !== "" && field !== previous;
+  if (!typedOther) {
+    hireIdInput.value = nextHireId;
+    hireIdManual = false;
+  }
+  displayedHireId = nextHireId;
 }
 
 function cloneSnapshot(snapshot) {
@@ -374,11 +500,14 @@ function trackedSnapshot() {
 
 async function begin(snapshot) {
   const frozen = cloneSnapshot(snapshot);
+  intakeDispatched = true;
   machine = "running";
   validationError = false;
   visibleError = null;
   replayNote = false;
-  statusText = "Processing event";
+  statusText = frozen.fresh_intake
+    ? "This is a new intake. The event is being submitted."
+    : "The event is being submitted.";
   render();
   document.body.dataset.submittedScenario = frozen.scenario_id;
   document.body.dataset.eventId = frozen.event_id;
@@ -438,14 +567,12 @@ async function begin(snapshot) {
 
   replayNote = recordedHireId === hire.hire_id;
   recordedHireId = hire.hire_id;
+  syncActionTarget(hire.hire_id);
   lastVerified = hire;
-  if (!hireIdInput.value.trim()) {
-    hireIdInput.value = hire.hire_id;
-  }
   machine = "done";
   failedSnapshot = null;
   visibleError = null;
-  statusText = "Event complete";
+  statusText = `Event ${frozen.event_id}.`;
   lastSubmitted = cloneSnapshot(frozen);
   updatedAt = new Date();
   render();
@@ -461,7 +588,7 @@ async function beginTracked(snapshot) {
   replyValidation = "";
   visibleError = null;
   replayNote = false;
-  statusText = "Processing event";
+  statusText = "The event is being submitted.";
   lastSubmitted = cloneSnapshot(frozen);
   render();
   document.body.dataset.eventId = frozen.event_id;
@@ -513,6 +640,7 @@ async function beginTracked(snapshot) {
   }
   const found = (polled.hire.events ?? []).find((event) => event.event_id === ack.event_id);
   if (found && found.state === "failed") {
+    syncActionTarget(polled.hire.hire_id);
     lastVerified = polled.hire;
     const code = found.failure && found.failure.code ? found.failure.code : "model_failure";
     const message = found.failure && found.failure.message ? found.failure.message : "The event failed.";
@@ -524,11 +652,12 @@ async function beginTracked(snapshot) {
 
   replayNote = alreadyComplete;
   recordedHireId = polled.hire.hire_id;
+  syncActionTarget(polled.hire.hire_id);
   lastVerified = polled.hire;
   machine = "done";
   failedSnapshot = null;
   visibleError = null;
-  statusText = "Event complete";
+  statusText = `Event ${frozen.event_id}.`;
   updatedAt = new Date();
   render();
 }
@@ -677,7 +806,7 @@ function render() {
   }
   replyError.hidden = !replyValidation;
   replyError.textContent = replyValidation;
-  const facts = { "riley-complete": RILEY_FACTS, "jordan-blank": JORDAN_FACTS };
+  const facts = { "riley-complete": RILEY_FACTS, "jordan-blank": JORDAN_FACTS, "review-office": REVIEW_FACTS };
   scenarioFacts.hidden = !facts[scenarioSelect.value];
   scenarioFacts.textContent = facts[scenarioSelect.value] ?? "";
   renderCase();
@@ -713,6 +842,365 @@ function editedSubmittedId() {
   return current.event_id === lastSubmitted.event_id && JSON.stringify(current) !== JSON.stringify(lastSubmitted);
 }
 
+function bandIsPriorCase() {
+  if (machine === "running") return true;
+  return Boolean(visibleError && visibleError.includes("outcome of this event is unknown"));
+}
+
+function personFromOwner(owner) {
+  if (!owner || !String(owner).trim()) return { name: "Owner not named", role: "" };
+  const parts = String(owner).split(",");
+  const name = parts[0].trim();
+  const role = parts.slice(1).join(",").trim();
+  return { name, role: role ? role.charAt(0).toUpperCase() + role.slice(1) : "" };
+}
+
+function taskNamed(hire, name) {
+  return (hire.tasks ?? []).find((task) => task && task.name === name) ?? null;
+}
+
+function planWasApproved(hire) {
+  return (hire.decisions ?? []).some((item) => item && item.rule_result === "approve_held_plan");
+}
+
+function positionCopy(hire) {
+  const name = hire.employee_name || "This hire";
+  if (hire.activation === "held") return `${name} is waiting for a role. No tasks were created.`;
+  if (hire.activation === "review") return `${name} is waiting for HR review. No tasks were created.`;
+  if (hire.activation === "proposed") return `${name} has a proposed plan. It is not active until HR approves it.`;
+  if (hire.activation === "active" && hire.readiness === "ready") return `${name} is ready for day one.`;
+  if (hire.activation === "active") return `${name} is on an active plan. Day one needs attention.`;
+  return `${name} is on an onboarding case.`;
+}
+
+function nextAction(hire) {
+  if (hire.activation === "held") {
+    return { name: hire.manager_name || "Hiring manager", role: "Hiring manager", action: "Confirm the role.", taskName: "" };
+  }
+  if (hire.activation === "review") {
+    return { ...HR_PERSON, action: "Review this record. No tasks were created.", taskName: "" };
+  }
+  if (hire.activation === "proposed") {
+    return { ...HR_PERSON, action: "Approve the held plan. Approval does not confirm missing evidence.", taskName: "" };
+  }
+  if (hire.activation === "active" && hire.readiness === "ready") {
+    const open = (hire.tasks ?? []).filter((task) => task && task.execution_status === "pending").map((task) => task.name);
+    if (open.length === 0) return { name: "No further action is recorded.", role: "", action: "", taskName: "" };
+    return { name: "No readiness action.", role: "", action: `Still open: ${open.join(", ")}.`, taskName: "" };
+  }
+  for (const reason of hire.readiness_reasons ?? []) {
+    const match = REASON_NEXT.find((item) => item.reason === reason);
+    if (!match) continue;
+    const person = personFromOwner(taskNamed(hire, match.task)?.owner);
+    return { name: person.name, role: person.role, action: match.action || reason, taskName: match.task };
+  }
+  const reasons = hire.readiness_reasons ?? [];
+  if (reasons.length > 0) {
+    return { name: "Owner not named on this reason.", role: "", action: reasons[0], taskName: "" };
+  }
+  return { name: "No next action is recorded on this case.", role: "", action: "", taskName: "" };
+}
+
+function caseStages(hire) {
+  if (!hire) {
+    return [
+      { key: "Record", state: "pending", word: "Pending", label: "No case yet." },
+      { key: "Role", state: "pending", word: "Pending", label: "" },
+      { key: "Plan", state: "pending", word: "Pending", label: "" },
+      { key: "Day one", state: "pending", word: "Pending", label: "" },
+    ];
+  }
+  const record = { key: "Record", state: "complete", word: "Complete", label: "Record received." };
+  let role;
+  if (hire.activation === "held") {
+    role = { key: "Role", state: "current", word: "Current", label: "Role not recorded." };
+  } else if (hire.activation === "review") {
+    role = { key: "Role", state: "current", word: "Current", label: "Waiting for HR review." };
+  } else if ((hire.activation === "proposed" || hire.activation === "active") && String(hire.role || "").trim()) {
+    role = { key: "Role", state: "complete", word: "Complete", label: hire.role };
+  } else {
+    role = { key: "Role", state: "current", word: "Current", label: "Role not recorded." };
+  }
+  let plan;
+  if (hire.activation === "active") {
+    plan = {
+      key: "Plan",
+      state: "complete",
+      word: "Complete",
+      label: planWasApproved(hire) ? "Active. HR approved the held plan." : "Active. Approval not required.",
+    };
+  } else if (hire.activation === "proposed") {
+    plan = {
+      key: "Plan",
+      state: "current",
+      word: "Current",
+      label: "Proposed. Not active until HR approves it.",
+      labelTone: "attention",
+    };
+  } else {
+    plan = { key: "Plan", state: "pending", word: "Pending", label: "Not created." };
+  }
+  let day;
+  if (hire.activation === "active" && hire.readiness === "ready") {
+    day = { key: "Day one", state: "complete", word: "Complete", label: "Ready." };
+  } else if (hire.activation === "active") {
+    day = { key: "Day one", state: "current", word: "Current", label: "Needs attention.", labelTone: "attention" };
+  } else {
+    day = { key: "Day one", state: "pending", word: "Pending", label: "Waiting until the plan is active." };
+  }
+  return [record, role, plan, day];
+}
+
+function taskChipState(hire, task, next) {
+  if (hire.activation === "proposed") return { state: "attention", word: "Not active" };
+  if (task.readiness === "blocked") return { state: "blocked", word: "Blocked" };
+  if (next.taskName && task.name === next.taskName) return { state: "current", word: "Current" };
+  if (task.execution_status === "complete" && task.readiness === "confirmed") return { state: "complete", word: "Complete" };
+  return { state: "pending", word: "Pending" };
+}
+
+function blockerItems(hire) {
+  const reasons = (hire.readiness_reasons ?? []).filter((reason) => typeof reason === "string" && reason.trim());
+  if (reasons.length === 0 && hire.readiness === "ready") return [{ text: "Nothing needs attention.", person: "", quiet: true }];
+  if (reasons.length === 0) return [];
+  return reasons.map((reason) => {
+    const match = REASON_NEXT.find((item) => item.reason === reason);
+    if (match) {
+      const person = personFromOwner(taskNamed(hire, match.task)?.owner);
+      const who = person.role ? `${person.name}, ${person.role}` : person.name;
+      return { text: reason, person: who, quiet: false };
+    }
+    if (reason === "The role was not on the intake.") {
+      return { text: reason, person: hire.manager_name ? `${hire.manager_name}, Hiring manager` : "Hiring manager", quiet: false };
+    }
+    if (reason === "This role or location is not supported and is waiting for HR review.") {
+      return { text: reason, person: "Alex Rivera, HR coordinator", quiet: false };
+    }
+    return { text: reason, person: "Owner not named on this reason.", quiet: false };
+  });
+}
+
+function partyFromActor(actorId) {
+  if (!actorId) return { name: "", role: "HR coordinator" };
+  const name = ACTOR_NAMES[actorId];
+  if (!name) return { name: actorId, role: "" };
+  return { name, role: ACTOR_ROLES[actorId] || "" };
+}
+
+function partyLine(party) {
+  if (!party) return "";
+  if (party.name && party.role) return `${party.name}, ${party.role}`;
+  return party.name || party.role || "";
+}
+
+function intakeVersion(hire) {
+  return (hire.versions ?? []).find((item) =>
+    item &&
+    item.route === "intake" &&
+    ["active_plan", "held_for_missing_role", "hr_review_unsupported"].includes(item.rule_result)
+  );
+}
+
+function processSteps(hire) {
+  const intake = intakeVersion(hire);
+  const approved = (hire.decisions ?? []).find((item) => item && item.rule_result === "approve_held_plan");
+  const proposed = (hire.versions ?? []).find((item) => item && item.rule_result === "proposed_plan");
+  const activation = hire.activation;
+  const intakeParty = intake && intake.actor_id ? partyFromActor(intake.actor_id) : { name: "", role: "HR coordinator" };
+  let roleStatus = "Not required";
+  if (activation === "held") roleStatus = "Awaiting action";
+  else if (proposed || (activation === "active" && approved)) roleStatus = "Completed";
+  else if (activation === "review" || intake?.rule_result === "hr_review_unsupported") roleStatus = "Not required";
+  else if (activation === "active") roleStatus = "Not required";
+  const manager = hire.manager_name
+    ? { name: hire.manager_name, role: "Hiring manager" }
+    : { name: "", role: "Hiring manager" };
+  const roleParty = roleStatus === "Completed" && proposed?.actor_id
+    ? partyFromActor(proposed.actor_id)
+    : manager;
+  const approveName = activation === "review" ? "Review employee record" : "Approve onboarding plan";
+  let approveStatus = "Waiting on prerequisite";
+  if (activation === "held") approveStatus = "Waiting on prerequisite";
+  else if (activation === "proposed" || activation === "review") approveStatus = "Awaiting action";
+  else if (approved) approveStatus = "Completed";
+  else if (activation === "active") approveStatus = "Not required";
+  const approveParty = approveStatus === "Completed" && approved?.actor_id
+    ? partyFromActor(approved.actor_id)
+    : { ...HR_PERSON };
+  const planStatus = activation === "active" ? "Completed" : "Waiting on prerequisite";
+  return [
+    { name: "Employee intake", party: intakeParty, status: "Completed" },
+    { name: "Role confirmation", party: roleParty, status: roleStatus },
+    { name: approveName, party: approveParty, status: approveStatus },
+    { name: "Plan activation", party: { name: "Automated", role: "" }, status: planStatus },
+  ];
+}
+
+function processList(hire) {
+  const wrap = document.createElement("div");
+  const title = document.createElement("h3");
+  title.className = "group-title";
+  title.textContent = "Process steps";
+  const list = document.createElement("ul");
+  list.className = "task-rows";
+  for (const step of processSteps(hire)) {
+    const row = document.createElement("li");
+    row.className = step.status === "Awaiting action" ? "task-row is-awaiting" : "task-row";
+    const copy = document.createElement("div");
+    const name = document.createElement("p");
+    name.className = "task-name";
+    name.textContent = step.name;
+    const who = document.createElement("p");
+    who.className = "task-glance";
+    who.textContent = partyLine(step.party);
+    copy.append(name, who);
+    const word = document.createElement("p");
+    const tone = step.status === "Completed" ? "complete" : step.status === "Awaiting action" ? "current" : "muted";
+    word.className = `row-status state-${tone}`;
+    word.textContent = step.status;
+    row.append(copy, word);
+    list.append(row);
+  }
+  wrap.append(title, list);
+  return wrap;
+}
+
+function milestoneItem(stage, index, previous) {
+  const item = document.createElement("li");
+  item.className = `step state-${stage.state}${previous && previous.state === "complete" ? " link-done" : ""}`;
+  const mark = document.createElement("span");
+  mark.className = "step-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = stage.state === "complete" ? "✓" : String(index + 1);
+  const word = document.createElement("p");
+  word.className = "step-word";
+  word.textContent = stage.word;
+  const name = document.createElement("p");
+  name.className = "step-name";
+  name.textContent = stage.key;
+  item.append(mark, word, name);
+  if (stage.label) {
+    const label = document.createElement("p");
+    label.className = stage.labelTone === "attention" ? "step-label is-attention" : "step-label";
+    label.textContent = stage.label;
+    item.append(label);
+  }
+  return item;
+}
+
+function milestoneList(hire) {
+  const list = document.createElement("ol");
+  list.className = "stepper";
+  list.setAttribute("aria-label", "Milestones");
+  const stages = caseStages(hire);
+  stages.forEach((stage, index) => list.append(milestoneItem(stage, index, stages[index - 1])));
+  return list;
+}
+
+function nextActionBlock(next) {
+  const action = document.createElement("div");
+  action.className = "next-action";
+  const kicker = document.createElement("p");
+  kicker.className = "next-kicker";
+  kicker.textContent = "Next";
+  const heading = document.createElement("h3");
+  heading.className = "next-detail";
+  heading.textContent = next.name;
+  action.append(kicker, heading);
+  if (next.role) {
+    const role = document.createElement("p");
+    role.className = "next-who";
+    role.textContent = next.role;
+    action.append(role);
+  }
+  if (next.action) {
+    const line = document.createElement("p");
+    line.className = "next-action-line";
+    line.textContent = next.action;
+    action.append(line);
+  }
+  return action;
+}
+
+function renderPosition(hire) {
+  if (!positionHeading || !positionBody) return;
+  positionHeading.textContent = bandIsPriorCase() ? "Last verified case" : "Case position";
+  if (!hire) {
+    const line = document.createElement("p");
+    line.className = "position-line";
+    line.textContent = "No case loaded. Start an intake to create a fictional case.";
+    positionBody.replaceChildren(line, milestoneList(null));
+    return;
+  }
+  const next = nextAction(hire);
+  const line = document.createElement("p");
+  line.className = "position-line";
+  line.textContent = positionCopy(hire);
+  const action = nextActionBlock(next);
+  const stages = milestoneList(hire);
+  const taskWrap = document.createElement("div");
+  const taskTitle = document.createElement("h3");
+  taskTitle.className = "group-title";
+  taskTitle.textContent = "Tasks";
+  taskWrap.append(taskTitle);
+  const tasks = hire.tasks ?? [];
+  if (tasks.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "position-line";
+    empty.textContent = hire.activation === "review"
+      ? "No tasks were created. The role or location is waiting for HR review."
+      : "No tasks were created. The role was not on the intake.";
+    taskWrap.append(empty);
+  } else {
+    const chips = document.createElement("ul");
+    chips.className = "task-rows";
+    for (const task of tasks) {
+      const chipState = taskChipState(hire, task, next);
+      const chip = document.createElement("li");
+      chip.className = "task-row";
+      const copy = document.createElement("div");
+      const title = document.createElement("p");
+      title.className = "task-name";
+      title.textContent = task.name;
+      const glance = document.createElement("p");
+      glance.className = "task-glance";
+      const execution = WORDS[task.execution_status] ?? String(task.execution_status ?? "Pending");
+      const readiness = WORDS[task.readiness] ?? String(task.readiness ?? "Unconfirmed");
+      glance.textContent = `${task.owner || "Owner not named"} · ${execution} · ${readiness} · Due ${task.due_date || "—"} · Overdue ${task.overdue ? "Yes" : "No"} · Escalated ${task.escalated ? "Yes" : "No"}`;
+      copy.append(title, glance);
+      const word = document.createElement("p");
+      word.className = `row-status state-${chipState.state}`;
+      word.textContent = chipState.word;
+      chip.append(copy, word);
+      chips.append(chip);
+    }
+    taskWrap.append(chips);
+  }
+  const blockers = blockerItems(hire);
+  const blockWrap = document.createElement("div");
+  if (blockers.length > 0) {
+    const blockTitle = document.createElement("h3");
+    blockTitle.className = "group-title";
+    blockTitle.textContent = "Blockers";
+    const list = document.createElement("ul");
+    list.className = "blocker-list";
+    for (const blocker of blockers) {
+      const item = document.createElement("li");
+      if (blocker.quiet) item.className = "quiet";
+      item.append(document.createTextNode(blocker.text));
+      if (blocker.person) {
+        const who = document.createElement("span");
+        who.className = "who";
+        who.textContent = ` · ${blocker.person}`;
+        item.append(who);
+      }
+      list.append(item);
+    }
+    blockWrap.append(blockTitle, list);
+  }
+  positionBody.replaceChildren(line, action, stages, processList(hire), taskWrap, blockWrap);
+}
+
 function renderCase() {
   const hire = lastVerified;
   const heading = document.querySelector("#hire-heading");
@@ -727,6 +1215,7 @@ function renderCase() {
     badge.hidden = true;
     meta.replaceChildren();
     attention.hidden = true;
+    renderPosition(null);
     panels.tasks.replaceChildren(emptyLine("No tasks yet."));
     panels.activity.replaceChildren(emptyLine("No activity yet."));
     panels.policy.replaceChildren(policyEmpty());
@@ -747,19 +1236,9 @@ function renderCase() {
     metaItem("Plan", `${activationLabel(hire.activation)} · Version ${hire.plan_version ?? "None"}`),
     metaItem("Hire ID", hire.hire_id),
   );
-  const reasons = hire.readiness_reasons ?? [];
-  attention.hidden = reasons.length === 0;
+  attention.hidden = true;
   attention.replaceChildren();
-  if (reasons.length > 0) {
-    const title = document.createElement("h3");
-    title.textContent = reasons.length === 1 ? "One item needs attention" : `${reasons.length} items need attention`;
-    attention.append(title);
-    for (const reason of reasons) {
-      const lineItem = document.createElement("p");
-      lineItem.textContent = reason;
-      attention.append(lineItem);
-    }
-  }
+  renderPosition(hire);
   const happened = whatHappened(hire);
   completion.hidden = !happened;
   completion.replaceChildren();
@@ -849,35 +1328,206 @@ function taskRows(hire) {
 }
 
 function activityRows(hire) {
+  const rows = timelineModels(hire);
+  if (rows.length === 0) return [emptyLine("No activity yet.")];
+  return rows.map(renderTimelineRow);
+}
+
+function timelineModels(hire) {
+  const versions = (hire.versions ?? []).filter((item) => item && item.event_id);
+  const decisions = (hire.decisions ?? []).filter((item) => item && item.event_id);
   const messages = hire.messages ?? [];
-  if (messages.length === 0) return [emptyLine("No activity yet.")];
-  return messages.map((message) => {
-    const article = document.createElement("article");
-    article.className = "event";
-    const title = document.createElement("h3");
+  const events = hire.events ?? [];
+  const buckets = new Map();
+  const bucket = (id) => {
+    if (!buckets.has(id)) buckets.set(id, { event_id: id, versions: [], decisions: [], messages: [] });
+    return buckets.get(id);
+  };
+  for (const version of versions) bucket(version.event_id).versions.push(version);
+  for (const decision of decisions) bucket(decision.event_id).decisions.push(decision);
+  const intake = versions.find((item) => item.route === "intake");
+  for (const message of messages) {
     if (typeof message === "string") {
-      title.textContent = message;
-      article.append(title);
-      return article;
+      if (intake) bucket(intake.event_id).messages.push(message);
+      continue;
     }
-    title.textContent = message.kind || "Message";
-    const body = document.createElement("p");
-    body.textContent = message.body || "";
-    const who = document.createElement("p");
-    who.textContent = message.actor_id || "No actor recorded";
-    article.append(title, who, body);
-    if (message.deadline) {
-      const due = document.createElement("p");
-      due.textContent = `Deadline ${message.deadline}`;
-      article.append(due);
+    if (message && message.event_id && buckets.has(message.event_id)) {
+      bucket(message.event_id).messages.push(message);
+    }
+  }
+  const dated = [];
+  for (const row of buckets.values()) {
+    const source = [...row.versions, ...row.decisions].find((item) => item.occurred_at);
+    if (!source) continue;
+    dated.push({ ...row, occurred_at: source.occurred_at, record: timelineRecord(row) });
+  }
+  dated.sort((left, right) => left.occurred_at < right.occurred_at ? -1 : left.occurred_at > right.occurred_at ? 1 : 0);
+  const datedIds = new Set(dated.map((row) => row.event_id));
+  const extras = [];
+  for (const event of events) {
+    if (!event || datedIds.has(event.event_id)) continue;
+    const attached = messages.filter((message) => message && message.event_id === event.event_id);
+    extras.push({ undated: true, event, messages: attached });
+  }
+  return [...dated, ...extras];
+}
+
+function timelineRecord(row) {
+  const hr = row.decisions.find((item) => item.decision_type === "approve_held_plan" || item.decision_type === "escalation_disposition");
+  if (hr) return hr;
+  const withProposal = [...row.decisions, ...row.versions].find((item) => item.proposal && typeof item.proposal === "object");
+  if (withProposal) return withProposal;
+  return row.decisions[0] || row.versions[0] || null;
+}
+
+function handlingFor(record) {
+  if (!record) return { kind: "rules", label: "Rules only. No assistant reading." };
+  if (record.decision_type === "approve_held_plan" || record.decision_type === "escalation_disposition") {
+    return { kind: "human", label: "HR decision." };
+  }
+  const route = record.route;
+  const proposal = record.proposal;
+  if (route === "policy_router") return { kind: "rules", label: "Rules only. No assistant reading." };
+  if (route === "reply_reader" && proposal == null) return { kind: "rules", label: "Rules only. No assistant reading was applied." };
+  if (route === "reply_reader" && proposal && typeof proposal === "object") {
+    return { kind: "assistant", label: "Assistant reading. The case then applied its rules." };
+  }
+  if (route === "policy_answerer") return { kind: "assistant", label: "Assistant reading, then checked against the policy pack." };
+  if ((route === "intake" || route === "plan") && proposal == null) return { kind: "rules", label: "Rules only. No assistant reading." };
+  return { kind: "rules", label: "Rules only. No assistant reading." };
+}
+
+function readingLines(record, messages) {
+  const proposal = record && record.proposal;
+  const lines = [];
+  if (proposal && typeof proposal === "object") {
+    if (typeof proposal.claimed_fact === "string" && proposal.claimed_fact.trim()) {
+      lines.push(`Reading: ${proposal.claimed_fact.trim()}`);
+    }
+    if (proposal.uncertainty === true) lines.push("The reading was marked uncertain.");
+    if (proposal.uncertainty === false) lines.push("The reading was not marked uncertain.");
+    if (Array.isArray(proposal.date_candidates) && proposal.date_candidates.length > 0) {
+      lines.push(`Dates in the reading: ${proposal.date_candidates.join(", ")}`);
+    }
+    for (const statement of Array.isArray(proposal.statements) ? proposal.statements : []) {
+      if (!statement || typeof statement !== "object") continue;
+      if (DEVICE_WORDS[statement.device]) lines.push(DEVICE_WORDS[statement.device]);
+      if (POSTURE_WORDS[statement.posture]) lines.push(POSTURE_WORDS[statement.posture]);
+      if (statement.ready_date) lines.push(`Ready date ${statement.ready_date}`);
+      if (typeof statement.excerpt === "string" && statement.excerpt) lines.push(`Words used: ${statement.excerpt}`);
+    }
+  }
+  const rule = record && record.rule_result;
+  if (rule === "published") {
+    for (const message of messages) {
+      if (message && message.citation) lines.push(`Citation ${message.citation}`);
+    }
+  }
+  if (rule === "manual_review" || rule === "outside_the_pack") lines.push("The reading was not published.");
+  return lines;
+}
+
+function recordedSentence(record) {
+  const rule = record && record.rule_result;
+  if (!rule) return "";
+  return RULE_SENTENCE[rule] || `The case recorded “${rule}”.`;
+}
+
+function actorName(actorId) {
+  if (!actorId) return "No person recorded";
+  return ACTOR_NAMES[actorId] || actorId;
+}
+
+function renderTimelineRow(row) {
+  const article = document.createElement("article");
+  if (row.undated) {
+    article.className = "event timeline-row";
+    const when = document.createElement("p");
+    when.className = "when";
+    when.textContent = "The case read did not include a time.";
+    const state = document.createElement("p");
+    const stateWord = { processing: "Processing", complete: "Complete", failed: "Failed" }[row.event.state] || row.event.state || "Unknown";
+    state.textContent = stateWord;
+    article.append(when, state);
+    if (row.event.failure) {
+      const failure = document.createElement("p");
+      failure.textContent = row.event.failure.message || "This event failed.";
+      article.append(failure);
+    }
+    appendTimelineMessages(article, row.messages);
+    return article;
+  }
+  const handling = handlingFor(row.record);
+  const tone = handling.kind === "assistant" ? "handling-assistant" : handling.kind === "human" ? "handling-human" : "handling-rules";
+  article.className = `event timeline-row ${tone}`;
+  const when = document.createElement("p");
+  when.className = "when";
+  when.textContent = row.occurred_at;
+  const who = document.createElement("p");
+  who.textContent = actorName(row.record && row.record.actor_id);
+  const how = document.createElement("p");
+  how.className = "handling";
+  how.textContent = handling.label;
+  article.append(when, who, how);
+  if (handling.kind === "assistant") {
+    const lines = readingLines(row.record, row.messages);
+    if (lines.length > 0) {
+      const reading = document.createElement("div");
+      reading.className = "reading";
+      const label = document.createElement("p");
+      label.className = "part-label";
+      label.textContent = "What the assistant read";
+      reading.append(label);
+      for (const text of lines) {
+        const line = document.createElement("p");
+        line.textContent = text;
+        reading.append(line);
+      }
+      article.append(reading);
+    }
+  }
+  const recorded = document.createElement("div");
+  recorded.className = "recorded";
+  const recordedLabel = document.createElement("p");
+  recordedLabel.className = "part-label";
+  recordedLabel.textContent = "What the case recorded";
+  recorded.append(recordedLabel);
+  const sentence = recordedSentence(row.record);
+  if (sentence) {
+    const line = document.createElement("p");
+    line.textContent = sentence;
+    recorded.append(line);
+  }
+  appendTimelineMessages(recorded, row.messages);
+  article.append(recorded);
+  return article;
+}
+
+function appendTimelineMessages(parent, messages) {
+  for (const message of messages ?? []) {
+    if (typeof message === "string") {
+      const line = document.createElement("p");
+      line.textContent = message;
+      parent.append(line);
+      continue;
+    }
+    if (!message) continue;
+    if (message.body) {
+      const line = document.createElement("p");
+      line.textContent = message.body;
+      parent.append(line);
     }
     if (message.citation) {
       const cite = document.createElement("p");
-      cite.textContent = `Citation ${message.citation}`;
-      article.append(cite);
+      cite.textContent = message.body ? `Citation ${message.citation}. ${message.body}` : `Citation ${message.citation}`;
+      parent.append(cite);
     }
-    return article;
-  });
+    if (message.deadline) {
+      const due = document.createElement("p");
+      due.textContent = `Reply by ${message.deadline}`;
+      parent.append(due);
+    }
+  }
 }
 
 function policyEmpty() {

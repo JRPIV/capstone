@@ -40,6 +40,12 @@
             <h2 id="case-heading">Case</h2>
             <p id="status-line" class="status" aria-live="polite">Ready to submit</p>
           </div>
+          <section id="case-position" class="case-position" aria-labelledby="position-heading">
+            <div class="position-head">
+              <h2 id="position-heading">Case position</h2>
+            </div>
+            <div id="position-body"></div>
+          </section>
           <div id="attention" class="attention" hidden></div>
           <div id="completion" class="completion" hidden></div>
           <div class="tabs" role="tablist" aria-label="Case sections">
@@ -96,6 +102,7 @@
                   <option value="">Choose a scenario</option>
                   <option value="riley-complete">Riley Chen, complete supported intake</option>
                   <option value="jordan-blank">Jordan Lee, held intake</option>
+                  <option value="review-office">Riley Chen, unsupported office</option>
                   <option value="jordan-proposed" disabled>Jordan Lee, proposed plan (unavailable)</option>
                 </select>
               </label>

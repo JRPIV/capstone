@@ -1,8 +1,24 @@
 # Frontend
 
+**Final frontend increment, 2026-12-08.** This is the last planned UI increment. It keeps the approved type scale, spacing, and panel layout. The Case position band reads the hire already on screen.
+
+The milestone tracker is four stages: Record, Role, Plan, and Day one. Each stage shows the state word Complete, Current, Pending, or Blocked as text. Day one is Current and “Needs attention.” while an active plan still needs attention. It is not a separate Readiness stage, and it is not marked Blocked because a task is blocked. The next-action heading is the person. The action is the line under the name. Tasks in the band show the owner, execution, readiness, due date, and Overdue and Escalated as Yes or No. Process steps sit between the tracker and Tasks. Activity is one row per event, in stored time order, labeled Rules only, Assistant reading, or HR decision. The assistant reading and the recorded result are separate blocks. Intake still generates the event id before send. An unchanged intake and Retry original event keep that id. Changed intake contents get a new id. The hire-id field follows Action target in `project-context/2.build/ux.md`: a different case on screen replaces an empty field or the previous case’s id, and a hire id the operator typed for someone else stays. The scenario menu adds “Riley Chen, unsupported office” so the HR-review handoff can be run. That intake uses the existing Dallas-office rule. It does not add a task, an endpoint, or a model call.
+
+Checked on `http://127.0.0.1:8011` with a temporary case file, then removed. Viewports 1280×800 and 1024×768. Empty page: no Process steps, Record Pending, “No case yet.” Riley complete intake: H-1001, plan “Active. Approval not required.”, Riley Chen next for the policy acknowledgment, policy Current, the other three tasks Pending and Unconfirmed, no process row Awaiting action, Activity “Rules only. No assistant reading.” Jordan held intake: H-1002, Sam Ortiz Awaiting action, no tasks, and the hire-id field changed from H-1001 to H-1002. Resubmitting Jordan kept event `7926b01b-473a-41f2-9ea3-c70f7f5b41d6` and said no additional work was added. Sam Ortiz’s “We hired a CSR” made the plan Proposed and the tasks Not active. Alex Rivera’s approval made the plan “Active. HR approved the held plan.” and labeled that Activity row “HR decision.” A typed hire id H-1099 stayed while the unsupported-office case H-1003 was on screen. Clearing the hire id and choosing a reply stayed empty and named the field. During a dropped intake the band stayed “Last verified case.” Retry resent event `4e138a9b-caca-453b-a8b2-c620314dabd0` and did not create a second hire. At 1024px the page did not overflow horizontally. The Awaiting action name was 600 weight and the next-action name stayed 20px.
+
+Not run in this session: an equipment or policy reply, a Ready case with a task still pending, and a start-date change. Those paths call the model or need a longer case, and this increment does not add a model call. Keyboard traversal, a measured contrast check, and Playwright snapshots were not run. No new dependency was added.
+
 **Sprint 4 note.** The Sprint 3 stub-based page has been superseded by the live integration. `workspace/src/main.js` submits `POST /events` and reads `GET /hires/{hire_id}`. It does not import `workspace/src/stub.js`. That file remains only as the unused Sprint 3 adapter (`startRun`, `getRunStatus`, and the fixed payloads, including Stub failure). The scenario menu no longer offers Stub failure. Sections below keep the Sprint 3 spec as the record of that earlier page.
 
 **Sprint 5 note.** The page still only submits events and reads hires. It does not decide activation or equipment confirmation. Those checks are `onboarding/guard.py` and `equipment._hedged_commitment` on the server. The authoritative SAD is `project-context/2.build/sad.md`. `project-context/1.define/sad.md` is not in this repository.
+
+**Case position, increment 1.** Superseded by the final increment above. The Case panel now renders a position band from the hire already on screen. The next action is the heading, with the responsible person underneath. A five-step stepper shows Record, Role, Plan, Readiness, and Day one. Day one stays “Not ready” while readiness still needs attention. Tasks are compact rows (name, owner, due date, status). Execution, readiness, overdue, and escalation detail stays on the Tasks tab. Activity is unchanged. Event submission, retry, and the hire-id field are unchanged. The band was checked on a local server at port 8001: an empty page, Riley Chen’s complete intake (H-1001, active, approval not required, Riley Chen next), Jordan Lee’s held intake (H-1002, no tasks, Sam Ortiz next), Sam Ortiz’s “We hired a CSR” reply (proposed, tasks not active, Alex Rivera next), and Alex Rivera’s approval (active, plan approved, Jordan Lee next). The hire-id field stayed H-1001 after Jordan’s intake until it was edited by hand. The refined stepper was rechecked on the same server: a new Riley intake (H-1003, Readiness “Needs attention,” Day one “Not ready,” next action “Record the policy acknowledgment”) and a new Jordan held intake (H-1004, Role “Missing,” next action “Confirm the role.”).
+
+- **Persona ID:** frontend-eng
+- **Action:** develop-fe
+- **Timestamp:** 2026-12-08T12:20:00-08:00
+- **Typography:** Page title 32px bold, panel headings 22px semibold, section headings 18px semibold, next action 20px semibold, body 14px regular. Section labels use sentence case. “Case position” now reads “Onboarding progress.” “Last verified case” is unchanged while an event is in flight.
+- **Doc sync:** no updates. Activity still lists stored messages. Descriptive docs were not edited.
 
 ## Frontend Workflow Overview
 
@@ -344,3 +360,30 @@ None for implementation of this spec. The D12 hire remains unnamed in the PRD an
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not read.
 - **Prompt trace:** Omitted. This entry records that the live page does not apply the Sprint 5 write checks. No product model call.
 - **Outcome:** Added the Sprint 5 note and named task update on the live Run control. The Sprint 3 sections below stay as history. Application code was not changed.
+
+- **Timestamp:** 2026-12-08T07:50:00-08:00
+- **Persona ID:** frontend-eng
+- **Action:** develop-fe
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not set.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No application model call was made.
+- **Prompt trace:** Omitted. This entry records an intake event-id correction. It does not call the product model and it does not embed secrets.
+- **Tool use:** Updated `snapshotFor` in `workspace/src/main.js`. Served that file from `127.0.0.1:8876` with a temporary case file. Submitted Riley, resubmitted Riley, then submitted Jordan. Retried a lost intake. Changed a non-intake action and used New event. Did not edit the server.
+- **Doc sync:** no updates.
+- **Outcome:** A changed intake now gets a new event id. An unchanged intake and Retry original event keep the id and occurred-at already sent. Non-intake ids and New event are unchanged. PRD, SAD, and `ux.md` were not edited.
+
+- **Timestamp:** 2026-12-08T13:46:00-08:00
+- **Persona ID:** frontend-eng
+- **Action:** develop-fe
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not set.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No application model call was made.
+- **Prompt trace:** Omitted. This entry records the final UI increment. It does not call the product model and it does not embed secrets.
+- **Tool use:** Read both UX contracts and `workspace/src/main.js`, `workspace/index.html`, and `workspace/styles.css`. Updated those three files. Served the page from `127.0.0.1:8011` with a temporary case file, exercised the empty page, Riley, Jordan, the role reply, HR approval, the unsupported office, a typed hire id, validation, and a dropped-request retry, then deleted the case file. Did not edit the server.
+- **Doc sync:** proposal only. `project-context/3.deliver/user-guide.md` still tells the operator to replace a hire id that remains on an older case. That sentence is no longer the default. The proposal is in the operator reply. The file was not edited.
+- **Outcome:** The band, Process steps, Activity labels, intake event id, and hire-id target match the approved UX. PRD and SAD were not edited.
+
+- **Timestamp:** 2026-12-08T13:47:00-08:00
+- **Persona ID:** frontend-eng
+- **Action:** sync-docs
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not set.
+- **Prompt trace:** Omitted. This entry records the approved user-guide sentence. It does not call the product model.
+- **Outcome:** The operator approved the troubleshooting row in `project-context/3.deliver/user-guide.md`. That row now matches `syncActionTarget` in `workspace/src/main.js`.
