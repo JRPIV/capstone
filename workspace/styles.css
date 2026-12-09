@@ -104,7 +104,7 @@ h3 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; }
 
 .guide { display: grid; gap: 8px; padding: 12px; background: var(--selected); border-radius: var(--control); }
 .guide p, .guide dd { margin: 0; }
-.guide .example { display: grid; gap: 4px; }
+#suggestion-list { display: grid; gap: 8px; }
 .guide button {
   width: 100%;
   padding: 8px 10px;

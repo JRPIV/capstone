@@ -96,6 +96,12 @@ const JORDAN_BODY = {
 const JORDAN_FACTS =
   "Jordan Lee, start 2026-03-02, role blank, office Austin, manager Sam Ortiz";
 
+const DEFAULT_OCCURRED = "2026-02-27T11:00:00-06:00";
+const ROLE_EXAMPLE = "We hired a CSR";
+const UNCERTAIN_EXAMPLE = "The assigned laptop won't arrive until Thursday, but a loaner may be available Monday.";
+const REVOKE_EXAMPLE = "The loaner commitment is revoked.";
+const POLICY_EXAMPLE = "Can IT provide an approved loaner by the start date?";
+
 const REVIEW_BODY = {
   employee_name: "Riley Chen",
   start_date: "2026-03-16",
@@ -175,8 +181,8 @@ const results = document.querySelector("#results");
 const actionForm = document.querySelector("#action-form");
 const startDateInput = document.querySelector("#start-date");
 const startDateLabel = document.querySelector("#start-date-label");
-const policyNote = document.querySelector("#policy-note");
-const replyGuide = document.querySelector("#reply-guide");
+const suggestions = document.querySelector("#suggestions");
+const suggestionList = document.querySelector("#suggestion-list");
 const idWarning = document.querySelector("#id-warning");
 const newEventButton = document.querySelector("#new-event");
 const copyEventButton = document.querySelector("#copy-event");
@@ -217,9 +223,19 @@ let replayNote = false;
 let replyValidation = "";
 let displayedHireId = null;
 let hireIdManual = false;
+let occurredManual = false;
+let clockHireKey = "";
 
 hireIdInput.addEventListener("input", () => {
   hireIdManual = true;
+});
+
+occurredInput.addEventListener("input", () => {
+  occurredManual = true;
+});
+
+senderSelect.addEventListener("change", () => {
+  render();
 });
 
 scenarioSelect.addEventListener("change", () => {
@@ -304,6 +320,9 @@ resetButton.addEventListener("click", () => {
   scenarioSelect.value = "";
   eventTypeSelect.value = "intake";
   replyBody.value = "";
+  occurredManual = false;
+  clockHireKey = "";
+  occurredInput.value = DEFAULT_OCCURRED;
   savedEventId = null;
   savedIntakeKey = null;
   intakeDispatched = false;
@@ -318,27 +337,25 @@ newEventButton.addEventListener("click", () => {
   render();
 });
 
-for (const guide of [replyGuide, policyNote]) {
-  guide.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button || machine === "running") {
-      return;
-    }
-    event.preventDefault();
-    const before = {
-      eventId: replyEventInput.value,
-      sender: senderSelect.value,
-      hireId: hireIdInput.value,
-      occurred: occurredInput.value,
-    };
-    replyBody.value = button.textContent;
-    replyEventInput.value = before.eventId;
-    senderSelect.value = before.sender;
-    hireIdInput.value = before.hireId;
-    occurredInput.value = before.occurred;
-    render();
-  });
-}
+suggestions.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || machine === "running") {
+    return;
+  }
+  event.preventDefault();
+  const before = {
+    eventId: replyEventInput.value,
+    sender: senderSelect.value,
+    hireId: hireIdInput.value,
+    occurred: occurredInput.value,
+  };
+  replyBody.value = button.textContent;
+  replyEventInput.value = before.eventId;
+  senderSelect.value = before.sender;
+  hireIdInput.value = before.hireId;
+  occurredInput.value = before.occurred;
+  render();
+});
 
 copyEventButton.addEventListener("click", () => copyText(replyEventInput.value));
 copyHireButton.addEventListener("click", () => copyText(lastVerified?.hire_id || hireIdInput.value));
@@ -736,6 +753,60 @@ async function readJson(response) {
   }
 }
 
+function austinOffset(isoDate) {
+  if (isoDate >= "2026-03-08" && isoDate < "2026-11-01") return "-05:00";
+  return "-06:00";
+}
+
+function replyClockBefore(startDate) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || "");
+  if (!match) return DEFAULT_OCCURRED;
+  const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  day.setUTCDate(day.getUTCDate() - 1);
+  const iso = day.toISOString().slice(0, 10);
+  return `${iso}T15:00:00${austinOffset(iso)}`;
+}
+
+function syncReplyClock(hire) {
+  if (!hire?.hire_id || !hire.start_date) return;
+  const key = `${hire.hire_id}|${hire.start_date}`;
+  if (key === clockHireKey) return;
+  clockHireKey = key;
+  if (occurredManual) return;
+  occurredInput.value = replyClockBefore(hire.start_date);
+}
+
+function confirmationExample(startDate) {
+  if (startDate === "2026-03-02") {
+    return "A loaner will be ready on Monday, March 2, 2026.";
+  }
+  return "A loaner will be ready on Monday, March 16, 2026.";
+}
+
+function visibleSuggestions() {
+  const kind = eventTypeSelect.value;
+  const sender = senderSelect.value;
+  if (kind === "policy_question") return [POLICY_EXAMPLE];
+  if (kind !== "reply") return [];
+  if (sender === "actor-sam-ortiz") return [ROLE_EXAMPLE];
+  if (sender === "actor-taylor-brooks") {
+    return [UNCERTAIN_EXAMPLE, confirmationExample(lastVerified?.start_date), REVOKE_EXAMPLE];
+  }
+  return [];
+}
+
+function renderSuggestions() {
+  const items = visibleSuggestions();
+  suggestions.hidden = items.length === 0;
+  suggestionList.replaceChildren();
+  for (const text of items) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    suggestionList.append(button);
+  }
+}
+
 function render() {
   const running = machine === "running";
   const showRetry = machine === "idle" && failedSnapshot !== null && visibleError !== null;
@@ -750,6 +821,7 @@ function render() {
   lastUpdated.textContent = updatedAt
     ? `Last received: ${updatedAt.toLocaleString()}`
     : "Last received: not yet";
+  syncReplyClock(lastVerified);
   scenarioClock.textContent = `Scenario clock: ${occurredInput.value || "not set"} · Austin time`;
 
   eventTypeSelect.disabled = running;
@@ -762,8 +834,7 @@ function render() {
   replyBody.hidden = hideBody;
   document.querySelector("#reply-body-label").hidden = hideBody;
   startDateLabel.hidden = kind !== "start_date_change";
-  policyNote.hidden = kind !== "policy_question";
-  replyGuide.hidden = kind !== "reply";
+  renderSuggestions();
   const names = {
     policy_question: "Question",
     hr_decision: "Rationale",

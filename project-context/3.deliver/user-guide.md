@@ -43,7 +43,7 @@ More roles or offices, a holiday calendar, a list of saved cases on the page, a 
 
 **Known limits of this demonstration**
 
-The people are fictional. The sender menu is not a login. Policy answers follow the examples on the page, and other wording may need a person to review it. The story clock is 13 March 2026, so some due dates already look overdue. A language-service step is tried once. Its total cost was not fully verified, so EC-008 is not passed. Intake and HR approval do not use that service. Refreshing or **Reset form** clears the screen only.
+The people are fictional. The sender menu is not a login. Policy answers follow the examples on the page, and other wording may need a person to review it. Once a case is on screen, the story clock is 3:00 p.m. Austin time on the day before that start date, so some due dates already look overdue. The 2026-12-08 page check did not call the language service. The 2026-12-09 equipment check made two readings and received no dollar amount, so EC-008 is not passed. The total cost of the earlier approved sample is also unverified. Intake and HR approval do not use that service. Refreshing or **Reset form** clears the screen only.
 
 Security approval covers this local demonstration. It does not approve a public host. Visual regression was not run. Arrow keys move the Tasks, Activity, Policy, and Decisions tabs. Sequential Tab through the form was not demonstrated. That is an untested path, not a defect. The Blocked equipment chip after “No loaner.” was not shown on the page in the final check. The automated tests already cover that denial. It is an untested page scenario, not a known defect.
 
@@ -86,7 +86,7 @@ Controls:
 | Copy hire id | Copies the id of the case on screen. Use it before you refresh. |
 | Event details | Shows the event id and the demonstration time. You rarely need to edit these. |
 
-The demonstration clock on the page is Austin time for the story, not the clock on your computer. The usual time shown for a later step is 13 March 2026, 3:00 p.m. Austin time. Some due dates are already past that story clock, so overdue marks are expected.
+The demonstration clock on the page is Austin time for the story, not the clock on your computer. Before a case is loaded it shows 2026-02-27T11:00:00-06:00. After a case is on screen, and until the time is edited, it shows 3:00 p.m. Austin time on the day before that start date. Jordan Lee uses 2026-03-01T15:00:00-06:00. Riley Chen uses 2026-03-15T15:00:00-05:00. A typed time stays. Riley’s policy acknowledgment is already overdue on that clock.
 
 **First walkthrough: a complete intake**
 
@@ -172,9 +172,17 @@ If Sam’s reply is unclear, such as **Not sure yet.**, the case asks once and d
 
 **Equipment**
 
-Only Taylor Brooks, IT, can confirm equipment. A possibility or a delivery estimate is not a confirmation. The example **The laptop slips to March 19. A spare might be free on start day.** leaves equipment unconfirmed and asks IT once for a commitment and a date. **Activity** labels that row as an assistant reading, then shows what the case recorded. **A loaner will be ready on March 16.** can confirm a loaner when Taylor sends it and the date covers the start date. The reading shows Commitment. The recorded result says the case confirmed the fact. **No loaner.** blocks equipment and does not ask the same question again. The final page check did not display that Blocked chip. The automated tests cover the denial.
+Only Taylor Brooks, IT, can confirm equipment. A possibility or a delivery estimate is not a confirmation. A confirmed loaner leaves equipment readiness Confirmed and execution Pending.
 
-The examples are tested sentences, not every sentence the reader can accept. Choosing an example fills the message. It does not send it. Set **Acting as** and **Hire id** yourself before **Send reply**. An equipment reply can use the language service. If the operator has not set `GEMINI_API_KEY`, that step cannot finish as a normal reading.
+A reply from Taylor Brooks offers three examples. Choosing one fills the message and does not send it.
+
+- The assigned laptop won't arrive until Thursday, but a loaner may be available Monday.
+- When the start date is 2026-03-02, the example is “A loaner will be ready on Monday, March 2, 2026.” Before a case is loaded, and for every other start date, including Riley Chen’s 2026-03-16, the example is “A loaner will be ready on Monday, March 16, 2026.”
+- The loaner commitment is revoked.
+
+The uncertain sentence stays Unconfirmed, leaves execution Pending, and asks IT once for a device with a ready date. A weekday by itself is not that date. The commitment sentence can confirm a loaner when Taylor sends it and the date is on or before the start date. **Activity** labels that row as an assistant reading, then shows what the case recorded. The reading shows Commitment. The recorded result says the case confirmed the fact. A later submission of that same text under a new event id leaves the equipment ledger where it is. The revocation sentence returns equipment to Unconfirmed. **No loaner.** blocks equipment and does not ask the same question again. The final page check did not display that Blocked chip. The automated tests cover the denial.
+
+Sam Ortiz’s reply example is **We hired a CSR**. A policy question offers **Can IT provide an approved loaner by the start date?** Other actions, and other senders, show no examples. Other supported wording can still be typed. Set **Acting as** and **Hire id** before **Send reply**. An equipment reply can use the language service. If the operator has not set `GEMINI_API_KEY`, that step cannot finish as a normal reading.
 
 **Policy questions**
 
@@ -210,7 +218,7 @@ After a refresh or a reset, the heading returns to **No case loaded**. There is 
 | `event_mismatch` | This event id was already used with different words. | Select **New event**, then submit the new step. |
 | **Connection lost** or **Still waiting** | The page does not know whether the step was saved. | **Retry original event** sends the same step again. If it was already saved, no second hire is created. |
 | Policy question is not answered | The wording is outside the examples, or the topic is outside the policy set. | Use an example on the page, or treat an out-of-pack topic as a question for HR. |
-| A sentence such as “a spare might be free” | That is not a commitment. | Equipment stays unconfirmed. IT must send a clear ready date. |
+| The assigned laptop won't arrive until Thursday, but a loaner may be available Monday. | That suggestion is not a commitment. A weekday by itself is not a ready date. | Equipment stays unconfirmed and execution stays Pending. IT must send a ready date on or before the start date. |
 | HR approval left equipment unfinished | That is expected. | Approval starts a held plan. It does not confirm missing evidence. |
 | The page asks for **Demo access** | A demo token is set. | On this computer the token should be empty. Ask the operator to leave `DEMO_ACCESS_TOKEN` blank and restart. |
 | The browser cannot open the page | The application is not running, or another program is using port 8000. | Run the health command in section 3. The operator steps are in the deployment runbook. |
@@ -226,7 +234,7 @@ Evaluators do not need this section. Start, stop, health, backup, and rollback a
 
 Saved cases stay when the on-screen case is cleared. They are removed only by the delete step named in the runbook.
 
-The latest local check, on 2026-12-08, passed 64 automated tests in 0.953s with no language-service call, and the page was checked against the Riley and Jordan vignettes above. That is separate from the earlier live language-service sample, which remains the approved P2 answer. Its total cost is still unverified, so EC-008 is not passed. GitHub Actions already passed Lint, Test, and Build on the Sprint 5 push to `main` (run 47998278637, commit `0b1546ed`). That run does not include this final workspace. A new push still has to run those three jobs. None of these checks deploy the application or put it on a public website.
+The 2026-12-08 local check passed 64 automated tests in 0.953s with no language-service call, and the page was checked against the Riley and Jordan vignettes above. The 2026-12-09 maintenance check passed 69 tests in 1.063s with no provider call, then two equipment readings with no retries. Those readings returned no dollar amount. The earlier approved P2 sample also has an unverified total cost, so EC-008 is not passed. GitHub Actions already passed Lint, Test, and Build on the Sprint 5 push to `main` (run 47998278637, commit `0b1546ed`). That run does not validate this maintenance release. A new push still has to run those three jobs. None of these checks deploy the application or put it on a public website.
 
 ## Sources
 
@@ -234,7 +242,7 @@ The latest local check, on 2026-12-08, passed 64 automated tests in 0.953s with 
 - `project-context/1.define/ux.md` for submission and retry, and `project-context/2.build/ux.md` for Case position, Process steps, Activity, and the hire-id rule.
 - `workspace/index.html` and `workspace/src/main.js`. Labels, examples, and the refresh behavior.
 - `project-context/2.build/integration.md`. Connected actions and the limits of the examples.
-- `project-context/2.build/qa.md`. Final local pass on 2026-12-08. `submission/ASSIGNMENT.md` is an earlier demonstration script and is not the source for the vignettes in this guide.
+- `project-context/2.build/qa.md`. The 2026-12-08 functional MVP pass and the 2026-12-09 equipment-reader check. `submission/ASSIGNMENT.md` uses the same suggested equipment sentences as this guide. The 2026-11-26 screenshots are earlier captures.
 - `project-context/3.deliver/deploy.md` and `submission/HOSTING.md`. Local launch, health, and the volume.
 - `project-context/2.build/security.md`. Local demonstration only. The sender menu is not authentication.
 
@@ -300,3 +308,11 @@ The latest local check, on 2026-12-08, passed 64 automated tests in 0.953s with 
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target`.
 - **Prompt trace:** Omitted. No product prompt and no secret.
 - **Outcome:** Removed the open question that said `submission/ASSIGNMENT.md` still required a hire-id and test-count correction. `@integration.eng` has completed that update. No other file was changed. Nothing was committed.
+
+- **Timestamp:** 2026-12-09T14:30:00-08:00
+- **Persona ID:** devops-eng
+- **Action:** document-user-guide
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. Resolved from `aamad.config.yml` `runtime.target`.
+- **Prompt trace:** Omitted. This guide describes the current suggestions and clocks. It does not include a product prompt or a secret.
+- **Tool use:** Read `qa.md`, `frontend.md`, and the current guide. Did not change application code or call the language service. Did not commit.
+- **Outcome:** The guide now uses the live-validated equipment suggestions, the day-before reply clock, the 69-test maintenance check, and the two live readings. The 2026-12-08 QA pass, EC-008, the untested Blocked chip, visual regression, and sequential Tab remain recorded. Run 47998278637 stays the previous CI success.

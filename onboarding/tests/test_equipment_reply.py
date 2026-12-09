@@ -190,6 +190,7 @@ class EquipmentReplyTests(unittest.TestCase):
         hire = self._hire()
         equipment = self._equipment(hire)
         self.assertEqual(equipment["readiness"], "confirmed")
+        self.assertEqual(equipment["execution_status"], "pending")
         self.assertEqual(equipment["evidence_refs"], ["evt-yes"])
         self.assertEqual(self._follow_ups(hire), 0)
         self.assertEqual(hire["plan_version"], 2)
@@ -366,6 +367,168 @@ class EquipmentReplyTests(unittest.TestCase):
         self.assertEqual(self._event(self._hire(), "evt-retry-done")["state"], "complete")
         self.assertEqual(replay["event_id"], "evt-retry-done")
 
+    def test_identical_message_does_not_confirm_from_a_later_reading(self) -> None:
+        text = "Yes. A loaner will be ready on Monday, March 2."
+        estimate = {
+            "claimed_fact": text,
+            "uncertainty": False,
+            "date_candidates": ["2026-03-02"],
+            "statements": [
+                {
+                    "device": "permitted_loaner",
+                    "posture": "delivery_estimate",
+                    "ready_date": "2026-03-02",
+                    "excerpt": text,
+                }
+            ],
+        }
+        self._reply("evt-same-first", text, estimate)
+        hire = self._hire()
+        equipment = self._equipment(hire)
+        self.assertEqual(equipment["readiness"], "unconfirmed")
+        self.assertEqual(equipment["execution_status"], "pending")
+        self.assertEqual(equipment["evidence_refs"], [])
+        self.assertEqual(hire["decisions"][-1]["rule_result"], "follow_up")
+        commitment = {
+            "claimed_fact": text,
+            "uncertainty": "none",
+            "date_candidates": ["2026-03-02"],
+            "statements": [
+                {
+                    "device": "permitted_loaner",
+                    "posture": "explicit_commitment",
+                    "ready_date": "2026-03-02",
+                    "excerpt": text,
+                }
+            ],
+        }
+        self._reply("evt-same-second", text, commitment)
+        again = self._hire()
+        equipment = self._equipment(again)
+        decision = next(item for item in again["decisions"] if item["event_id"] == "evt-same-second")
+        self.assertEqual(decision["rule_result"], "unchanged_reply")
+        self.assertEqual(decision["proposal"]["statements"][0]["posture"], "explicit_commitment")
+        self.assertEqual(equipment["readiness"], "unconfirmed")
+        self.assertEqual(equipment["execution_status"], "pending")
+        self.assertNotIn("evt-same-second", equipment["evidence_refs"])
+        self.assertEqual(self.calls, 2)
+        calls_before_replay = self.calls
+        status, replay = submit_event(
+            self.store,
+            self._reply_payload("evt-same-first", text),
+            reader=self._counting(commitment),
+        )
+        self.assertEqual(status, 202)
+        self.assertEqual(self.calls, calls_before_replay)
+        self.assertEqual(replay["event_id"], "evt-same-first")
+        self.assertEqual(self._equipment(self._hire())["readiness"], "unconfirmed")
+
+    def test_a_different_message_can_still_confirm(self) -> None:
+        self.test_identical_message_does_not_confirm_from_a_later_reading()
+        draft = {
+            "claimed_fact": "loaner ready",
+            "uncertainty": False,
+            "date_candidates": ["2026-03-16"],
+            "statements": [
+                {
+                    "device": "permitted_loaner",
+                    "posture": "explicit_commitment",
+                    "ready_date": "2026-03-16",
+                    "excerpt": LOANER,
+                }
+            ],
+        }
+        self._reply("evt-different", LOANER, draft)
+        equipment = self._equipment(self._hire())
+        self.assertEqual(equipment["readiness"], "confirmed")
+        self.assertEqual(equipment["execution_status"], "pending")
+        self.assertIn("evt-different", equipment["evidence_refs"])
+        self.assertNotIn("evt-same-second", equipment["evidence_refs"])
+
+    def test_weekday_only_candidates_are_rejected(self) -> None:
+        text = "The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday."
+        before = self._hire()
+        draft = {
+            "claimed_fact": "weekday",
+            "uncertainty": True,
+            "date_candidates": ["Monday"],
+            "statements": [
+                {
+                    "device": "assigned_laptop",
+                    "posture": "delivery_estimate",
+                    "ready_date": None,
+                    "excerpt": "The assigned laptop won’t arrive until Thursday",
+                }
+            ],
+        }
+        payload = self._reply_payload("evt-weekday", text)
+        status, _ack = submit_event(self.store, payload, reader=self._counting(draft))
+        self.assertEqual(status, 202)
+        self.store.wait_for_event("evt-weekday")
+        hire = self._hire()
+        failed = self._event(hire, "evt-weekday")
+        self.assertEqual(failed["state"], "failed")
+        self.assertEqual(failed["failure"]["code"], "model_failure")
+        self.assertEqual(self._equipment(hire)["readiness"], "unconfirmed")
+        self.assertEqual(self._equipment(hire)["execution_status"], self._equipment(before)["execution_status"])
+        self.assertEqual(self._follow_ups(hire), 0)
+        self.assertFalse(hire["messages"][-1]["verified"])
+
+    def test_split_weekday_claims_remain_unconfirmed(self) -> None:
+        text = "The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday."
+        draft = {
+            "claimed_fact": "two weekday claims",
+            "uncertainty": True,
+            "date_candidates": [],
+            "statements": [
+                {
+                    "device": "assigned_laptop",
+                    "posture": "delivery_estimate",
+                    "ready_date": None,
+                    "excerpt": "The assigned laptop won’t arrive until Thursday",
+                },
+                {
+                    "device": "permitted_loaner",
+                    "posture": "possibility",
+                    "ready_date": None,
+                    "excerpt": "a loaner may be available Monday.",
+                },
+            ],
+        }
+        self._reply("evt-split", text, draft)
+        hire = self._hire()
+        equipment = self._equipment(hire)
+        self.assertEqual(self._event(hire, "evt-split")["state"], "complete")
+        self.assertEqual(equipment["readiness"], "unconfirmed")
+        self.assertEqual(equipment["execution_status"], "pending")
+        self.assertEqual(equipment["evidence_refs"], [])
+        self.assertEqual(hire["decisions"][-1]["rule_result"], "follow_up")
+        self.assertEqual(self._follow_ups(hire), 1)
+
+    def test_excerpt_apostrophe_must_match_the_message(self) -> None:
+        text = "The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday."
+        draft = {
+            "claimed_fact": "apostrophe",
+            "uncertainty": True,
+            "date_candidates": [],
+            "statements": [
+                {
+                    "device": "assigned_laptop",
+                    "posture": "delivery_estimate",
+                    "ready_date": None,
+                    "excerpt": "The assigned laptop won't arrive until Thursday",
+                }
+            ],
+        }
+        payload = self._reply_payload("evt-apostrophe", text)
+        status, _ack = submit_event(self.store, payload, reader=self._counting(draft))
+        self.assertEqual(status, 202)
+        self.store.wait_for_event("evt-apostrophe")
+        failed = self._event(self._hire(), "evt-apostrophe")
+        self.assertEqual(failed["state"], "failed")
+        self.assertEqual(failed["failure"]["code"], "model_failure")
+        self.assertEqual(self._equipment(self._hire())["readiness"], "unconfirmed")
+
     def test_reply_prompt_keeps_the_message_after_the_instructions(self) -> None:
         text = render_description(
             {"body": "Test {start_date}", "occurred_at": "2026-03-13T09:00:00-05:00", "actor_role": "it_fulfiller"},
@@ -374,6 +537,17 @@ class EquipmentReplyTests(unittest.TestCase):
         self.assertLess(text.index("Return JSON only"), text.index("MESSAGE_START"))
         self.assertIn("MESSAGE_START\nTest {start_date}\nMESSAGE_END", text)
         self.assertIn("Start date: 2026-03-16", text)
+        self.assertIn("you must not decide the fact", text)
+        for example in (
+            "A loaner will be ready on Monday, March 2, 2026.",
+            "We expect a loaner to be ready by Monday.",
+            "A loaner may be available Monday.",
+            "The loaner commitment is revoked.",
+        ):
+            self.assertLess(text.index(example), text.index("MESSAGE_START"))
+        self.assertLess(text.index("A weekday alone is not a"), text.index("MESSAGE_START"))
+        self.assertIn("is not a ready_date", text)
+        self.assertLess(text.index("return two statements"), text.index("MESSAGE_START"))
         _description, expected = reply_task_text(
             {"body": "Test", "occurred_at": "2026-03-13T09:00:00-05:00", "actor_role": "it_fulfiller"},
             {"start_date": "2026-03-16"},

@@ -1,6 +1,6 @@
 # Hosting handoff
 
-Updated 2026-12-08 for the final demonstration. The approved host is local Docker Compose on this computer. Nothing in this file is a secret. There is no public address.
+Updated 2026-12-09 for the maintenance release. The 2026-12-08 demonstration record remains below. The approved host is local Docker Compose on this computer. Nothing in this file is a secret. There is no public address.
 
 The 2026-11-26 recommendation to create a Fly.io app is withdrawn. `fly.toml` is not in the repository. Do not run `fly auth login`, `fly apps create`, `fly volumes create`, `fly secrets set`, or `fly deploy`.
 
@@ -37,22 +37,24 @@ Completed on 2026-12-07 and 2026-12-08. These checks used the local container an
 | Unit tests, earlier the same day | 64 tests OK in 0.923s. No Gemini call. |
 | Syntax and indentation | `compileall` and `tabnanny` passed |
 | Final local QA, later on 2026-12-08 | 64 tests OK in 0.953s. No provider call. Rendered Riley’s automatic activation, Jordan’s held path through HR approval, Case position, Process steps, equipment uncertainty, confirmation, and revocation, the policy Activity label, hire-id targeting, and event-id retry. Functional MVP pass. EC-008 is not passed. The Blocked equipment chip was not rendered. That is an untested page scenario, not a defect. |
+| Equipment-reader maintenance check, 2026-12-09 | 69 tests OK in 1.063s. No provider call in the suite. Two live equipment readings, no retries. The explicit commitment confirmed readiness and left execution Pending. The uncertain sentence stayed unconfirmed, left execution Pending, and stored one follow-up. No dollar amount was returned. EC-008 is not passed. |
 
 These checks are not the same evidence.
 
 | Evidence | What it covers | What it does not cover |
 |---|---|---|
-| GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) | Previous success. Lint, Test, and Build on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`, pushed to `main` on 2026-12-08. Build includes the runner health smoke. | The final Case position workspace and the final QA report. CI for the final release is pending until that tree is pushed. |
-| Latest local QA | The 64-test run in 0.953s and the rendered demonstration above. Stand-in drafts. No Gemini call. | A GitHub run of that same tree. A new live model call. |
-| Previously validated live model | The 2026-11-26 P2 answer and equipment reply. List-price estimate $0.0008476. Not an invoice. | EC-008. The final QA pass did not repeat this call. |
+| GitHub Actions run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) | Previous success. Lint, Test, and Build on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`, pushed to `main` on 2026-12-08. Build includes the runner health smoke. | This maintenance release. That commit also does not contain the 2026-12-08 Case position workspace. CI for this maintenance release is pending until this tree is pushed. |
+| Local QA, 2026-12-08 | The 64-test run in 0.953s and the rendered demonstration above. Stand-in drafts. No Gemini call. | A GitHub run of that same tree. The 2026-12-09 live equipment readings. |
+| Previously validated live model | The 2026-11-26 P2 answer and equipment reply. List-price estimate $0.0008476. Not an invoice. | EC-008. The 2026-12-08 QA pass did not repeat this call. |
+| Equipment-reader live check, 2026-12-09 | Two readings, no retries, on separate temporary Jordan Lee cases. Commitment confirmed readiness and left execution Pending. The uncertain sentence stayed unconfirmed with one follow-up. Token totals 808 and 816. No dollar amount. | EC-008. GitHub Actions on this tree. The Riley suggestion for 16 March 2026 was not a separate live call. |
 
-The GitHub run checks the repository at that commit. It does not start Compose on this computer, publish an image, or create a public address. The workflow has no deploy job. Launch stays the manual commands below. A later push to `main`, or a pull request into `main`, runs Lint, Test, and Build again. That run is still pending for the final workspace.
+The GitHub run checks the repository at that commit. It does not start Compose on this computer, publish an image, or create a public address. The workflow has no deploy job. Launch stays the manual commands below. A later push to `main`, or a pull request into `main`, runs Lint, Test, and Build again. That run is pending for this maintenance release. This documentation turn did not rebuild the image.
 
 The image copies `requirements.txt`, `requirements.lock`, `onboarding/`, and `workspace/`. `.dockerignore` excludes `.env`, `.venv`, and `onboarding/data`. Compose passes `GEMINI_API_KEY` and `DEMO_ACCESS_TOKEN` through the environment. Neither file contains a value.
 
 ## Recording fallback
 
-Record the local page with the script in `ASSIGNMENT.md` under “Demonstration script.” Show Jordan Lee’s held intake, Sam Ortiz’s role reply, and Alex Rivera’s approval, including Process steps and the “HR decision” Activity row. Then show Riley Chen’s complete intake activating without HR approval. Do not clear **Hire id** before Riley. The field moves when it still holds Jordan’s id. Continue on Riley for the policy question, the uncertain equipment reply, the loaner commitment, and the revocation when those steps are in the recording. A policy question or an equipment reply calls Gemini only when `GEMINI_API_KEY` is set. The final QA already showed those screens with stand-in drafts. QuickTime’s screen recording is enough. The recording does not need the API key in the picture.
+Record the local page with the script in `ASSIGNMENT.md` under “Demonstration script.” Show Jordan Lee’s held intake, Sam Ortiz’s role reply, and Alex Rivera’s approval, including Process steps and the “HR decision” Activity row. Then show Riley Chen’s complete intake activating without HR approval. Do not clear **Hire id** before Riley. The field moves when it still holds Jordan’s id. Continue on Riley with the suggested policy question, the suggested uncertain equipment reply, the suggested loaner commitment for 16 March 2026, and the revocation when those steps are in the recording. A policy question or an equipment reply calls Gemini only when `GEMINI_API_KEY` is set. The 2026-12-08 QA showed those screens with stand-in drafts. The 2026-12-09 live readings used Jordan’s commitment sentence and the same uncertain sentence. QuickTime’s screen recording is enough. The recording does not need the API key in the picture.
 
 ## Commands
 
@@ -71,9 +73,9 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 
 - `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `requirements.lock`, `.github/workflows/ci.yml`, `.env.example`.
 - `project-context/3.deliver/deploy.md`.
-- Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08, including the final QA run of 64 tests in 0.953s.
+- Operator validation on 2026-12-07: healthy localhost container, intake, and hire retrieval. Local tests on 2026-12-08, including the final QA run of 64 tests in 0.953s. Maintenance check on 2026-12-09: 69 tests in 1.063s and two live equipment readings.
 - `submission/ASSIGNMENT.md` demonstration script and `project-context/2.build/qa.md`.
-- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08. That commit is not the final workspace.
+- GitHub Actions run 47998278637 on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. Lint, Test, and Build concluded `success` on 2026-12-08. That commit is not this maintenance release.
 
 ## Assumptions
 
@@ -84,7 +86,7 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 ## Open Questions
 
 - There is no public demo URL. This release does not create one.
-- CI for the final workspace is pending. The last green GitHub run is commit `0b1546ed`.
+- CI for this maintenance release is pending. The last green GitHub run is commit `0b1546ed`. That commit also does not contain the 2026-12-08 Case position workspace.
 
 ## Audit
 
@@ -115,3 +117,10 @@ Open `http://127.0.0.1:8000/`. Stop without `-v` if the case volume should remai
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
 - **Prompt trace:** omitted. This handoff names the local host and the demonstration script. It does not include a model prompt or a secret.
 - **Outcome:** The recording fallback now follows the final demonstration script, including Case position, Process steps, Riley’s automatic activation, and the equipment continuation. The 64-test final QA pass is recorded separately from the previous GitHub success. CI for the final workspace remains pending. No deployment configuration, application code, or other document was changed. Nothing was committed.
+
+- **Persona ID:** devops-eng
+- **Action:** prepare-release, document-deploy
+- **Timestamp:** 2026-12-09T14:30:00-08:00
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset in the shell. The image sets `crewai`.
+- **Prompt trace:** omitted. This handoff names the local host and the maintenance check. It does not include a model prompt or a secret.
+- **Outcome:** The handoff keeps the 2026-12-08 64-test pass and run 47998278637 as earlier evidence. It records the 69-test suite, the two live equipment readings, and pending CI for this maintenance release. EC-008 remains not passed. No deployment configuration, application code, or image rebuild was changed. Nothing was committed.

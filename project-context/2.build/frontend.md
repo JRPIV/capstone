@@ -387,3 +387,44 @@ None for implementation of this spec. The D12 hire remains unnamed in the PRD an
 - **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not set.
 - **Prompt trace:** Omitted. This entry records the approved user-guide sentence. It does not call the product model.
 - **Outcome:** The operator approved the troubleshooting row in `project-context/3.deliver/user-guide.md`. That row now matches `syncActionTarget` in `workspace/src/main.js`.
+
+## Suggested messages, 2026-12-09
+
+The Take action panel shows a short list of examples for the selected action and sender. Choosing one fills the message and does not send it. The event id, sender, hire id, and time stay as they are. Any other supported wording can still be typed.
+
+| Action and sender | Example |
+|---|---|
+| Reply, Sam Ortiz | We hired a CSR |
+| Reply, Taylor Brooks | The assigned laptop won't arrive until Thursday, but a loaner may be available Monday. |
+| Reply, Taylor Brooks | A loaner will be ready on Monday, March 2, 2026. when the case start date is 2026-03-02. Otherwise A loaner will be ready on Monday, March 16, 2026. |
+| Reply, Taylor Brooks | The loaner commitment is revoked. |
+| Policy question, any sender | Can IT provide an approved loaner by the start date? |
+
+Other actions show no examples. A start date of 2026-03-02 offers “A loaner will be ready on Monday, March 2, 2026.” Every other start date, including Riley Chen’s 2026-03-16, offers “A loaner will be ready on Monday, March 16, 2026.” The uncertain sentence is the one the 2026-12-09 live reading accepted as two grounded statements. “The loaner commitment is revoked.” remains. Shorter commitment sentences and the earlier uncertainty sentence can still be typed.
+
+This change reuses the existing suggestion buttons. It does not add a control, a route, or a new interaction, so a separate UX review was not opened.
+
+The reply clock starts at 2026-02-27T11:00:00-06:00, before both demonstration start dates. When a case is on screen and the time has not been edited, the clock moves to 15:00 Austin time on the day before that case’s start date. Jordan Lee’s 2026-03-02 start uses 2026-03-01T15:00:00-06:00. Riley Chen’s 2026-03-16 start uses 2026-03-15T15:00:00-05:00. A typed time is left as typed. Reset form clears the manual time. The open case then sets the day-before clock again.
+
+Event id generation, retry, duplicate protection, and hire id targeting are unchanged.
+
+## Audit
+
+- **Timestamp:** 2026-12-09T12:40:00-08:00
+- **Persona ID:** frontend-eng
+- **Action:** suggested-message list, reply clock
+- **Files:** workspace/index.html, workspace/src/main.js, workspace/styles.css, project-context/2.build/frontend.md
+- **Model call:** none
+
+## Audit
+
+- **Timestamp:** 2026-12-09T14:15:00-08:00
+- **Persona ID:** frontend-eng
+- **Action:** suggestion copy
+- **Files:** workspace/src/main.js, project-context/2.build/frontend.md
+- **Model call:** none
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was not set.
+- **Prompt trace:** Omitted. This entry records suggestion copy. It does not call the product model.
+- **Outcome:** Taylor Brooks’s equipment suggestions now use the live-validated commitment and uncertainty sentences. The reply clock, event id, and hire id behavior are unchanged.
+- **Doc sync:** no updates
+

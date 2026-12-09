@@ -1,6 +1,6 @@
 # Integration report
 
-The case workspace and the Python API are one process. Sections 1–11 describe the application as it runs after the final Case position increment. Section 12 keeps the earlier audit entries as history. This turn did not change code, rerun tests, or reset cases. The final QA record is `project-context/2.build/qa.md`.
+The case workspace and the Python API are one process. Sections 1–11 describe the application after the Case position increment and the 2026-12-09 equipment-reader maintenance release. Section 12 keeps the earlier audit entries as history. The QA record is `project-context/2.build/qa.md`.
 
 ## 1. Current status
 
@@ -14,7 +14,7 @@ The assignment’s three requirements are met. The current demonstration script 
 | Human-in-the-loop | Sam Ortiz’s role reply proposes a plan. The plan stays inactive until Alex Rivera approves it. Approval leaves missing evidence incomplete. The Activity row is “HR decision.” | Final QA and the 2026-12-08 frontend review. Earlier captures, no model call: `submission/screenshots/02-hitl-proposed-not-active.png` and `03-hitl-active-after-approval.png`. |
 | External API integration | A supported policy question can call Gemini and show citation P2. The published passage does not confirm equipment. | Previously validated live provider, 2026-11-26: `submission/screenshots/06-external-api-policy-citation.png` and `07-equipment-reply-follow-up.png`. H-1011. Policy event `07d17a89-f663-4ceb-9bab-1a41cb73d739`. Equipment event `dc1822c6-4948-4035-95c5-1372b1642b75`. The server log names `gemini-3.5-flash-lite`. The key is not recorded. The final QA showed the same Activity label with a stand-in answerer and did not repeat this call. |
 
-The current suite is the 64 tests in `project-context/2.build/qa.md`. They do not call Gemini. The 58-test figure is the 2026-11-26 submission run. The H-1010 approval path does not call a model. The two H-1011 calls are the previously validated live Gemini calls. EC-008 is not passed.
+The 2026-12-08 final QA suite is 64 tests in 0.953s and does not call Gemini. The current suite is 69 tests. QA recorded 69 tests OK in 1.063s on 2026-12-09, with no provider call, then two live equipment readings and no retries. The 58-test figure is the 2026-11-26 submission run. The H-1010 approval path does not call a model. The two H-1011 calls are the previously validated live Gemini calls. The 2026-12-09 readings used separate active Jordan Lee cases in a temporary database. “A loaner will be ready on Monday, March 2, 2026.” confirmed equipment readiness and left execution Pending. “The assigned laptop won't arrive until Thursday, but a loaner may be available Monday.” stayed unconfirmed, left execution Pending, and stored one follow-up. EC-008 is not passed. The list-price estimate $0.0008476 belongs to the earlier H-1011 pair and is not an invoice. The 2026-12-09 readings returned token counts and no dollar amount.
 
 Sprint 5 controls are in the live API. `onboarding/guard.py` allows a held or proposed plan to become active only through HR approval of a plan that is already proposed, and that approval cannot add evidence. A complete supported intake can still start active. `equipment._hedged_commitment` keeps hedge language from confirming equipment. The page posts the same events and does not apply those checks itself. The prepared-example crew is not part of this path.
 
@@ -34,6 +34,8 @@ The table is the recorded browser demonstration on 2026-11-26. H-1010 is the app
 | 6 | Send a reply as Taylor Brooks: “The laptop slips to March 19. A spare might be free on start day.” | `POST /events`, `event_type: reply`, then poll | The plan is active and Taylor is the equipment owner, so a model draft is allowed. The excerpt must be a contiguous copy of the message. | `reply_reader`, one sequential task, same Gemini settings | Event `dc1822c6-4948-4035-95c5-1372b1642b75` complete. Equipment unconfirmed. One follow-up cites P2. Plan version stays 1. | Activity: “Assistant reading. The case then applied its rules.” The reading is uncertain. The recorded result says a follow-up was sent and the task was not confirmed. Equipment stays Unconfirmed. Screenshot 07 is the earlier live call. |
 
 A click on an example fills the message or question and does not send it. New event fills a new id and does not send it.
+
+The current page suggestions are separate from the 2026-11-26 equipment sentence in step 6. A reply from Taylor Brooks offers “The assigned laptop won't arrive until Thursday, but a loaner may be available Monday.”, a commitment that includes the weekday and the year for the case start date, and “The loaner commitment is revoked.” Jordan’s start date uses “A loaner will be ready on Monday, March 2, 2026.” Riley’s start date uses “A loaner will be ready on Monday, March 16, 2026.” Sam Ortiz’s reply example is “We hired a CSR”. A policy question offers “Can IT provide an approved loaner by the start date?” Other actions and other senders show no examples. The H-1011 row above stays the earlier recorded call.
 
 The final QA pass also rendered two equipment results that this 2026-11-26 table does not contain. A loaner commitment for Riley shows Commitment in the assistant reading, “The case confirmed this fact.” in the recorded result, and Equipment Confirmed, while day one still needs attention. “The loaner commitment is revoked.” shows Revocation, returns Equipment to Unconfirmed, and leaves the plan Active. A task that is already Complete stays Complete. Those rows used stand-in drafts. Replaying the committed event returned 202 and did not call the reader. The Blocked chip after “No loaner.” was not rendered. D5 in the unit suite covers that denial. It is an untested page scenario, not a defect.
 
@@ -212,7 +214,7 @@ Resolved in the running application:
 - The pattern is a workflow. Python chooses the route, checks the sender and the event id, and writes the case. The model does not choose the next role, tool, or follow-up.
 - All seven actions and all six people are connected. The visible submit labels are Create intake, Send reply, Ask question, Update start date, Check deadlines, Record decision, and Record status.
 - Case position follows the hire read. The next person’s name is the heading, and the action is the line under it. Four milestones use Complete, Current, or Pending. Process steps name the responsible person and use Completed, Awaiting action, Waiting on prerequisite, or Not required. Activity is one row per event, labeled rules only, an assistant reading, or an HR decision.
-- An equipment excerpt must be a contiguous copy of the original message. A policy excerpt must be a contiguous copy of a retrieved passage. The equipment message is placed last, between markers, so the model is not asked to copy the instructions.
+- An equipment excerpt must be a contiguous copy of the original message, including apostrophes. A policy excerpt must be a contiguous copy of a retrieved passage. The equipment message is placed last, between markers, so the model is not asked to copy the instructions. The equipment-reader instructions define an explicit commitment, a delivery estimate, a possibility, and a revocation. A weekday alone is not a date candidate. Python still rejects a date candidate that is not a calendar date. A new event whose message was already accepted does not move the equipment ledger.
 - The two model tasks use one provider attempt: `max_retries` 0 and `max_retry_limit` 0. `max_iter` stays 2.
 - The local server listens on `127.0.0.1:8000` unless `ONBOARDING_HOST` and `PORT` are set. The public host was left off. `DEMO_ACCESS_TOKEN` is optional and is unset for the local demonstration.
 - The sender menu is a simulator. It is not login. Reset form clears the form only.
@@ -222,7 +224,7 @@ Resolved in the running application:
 Still open:
 
 - Policy answers are limited to the recorded detector patterns. Other wording may go to manual review. Topics outside the pack go to HR. Deleting the word “not” can still match the late-acknowledgment pattern. `results.md` does not treat that as a pass for arbitrary paraphrases.
-- The reply examples are tested sentences, not every sentence the reader can accept.
+- The reply examples are the sentences on the page for the selected action and sender. Other supported wording can still be typed.
 - The SAD still asks how the retry layers line up, and it still leaves a provider-wide circuit breaker open. The running model tasks do not add a stacked provider retry or a circuit breaker.
 - Dollar and token ceilings are unset. Redacted usage is written only when `ONBOARDING_TRACE_DIR` is set. No dollar or token threshold was added.
 - Authenticated server-side identity is not implemented. The roster match is the MVP control. That missing authentication is a prerequisite for production use.
@@ -230,7 +232,7 @@ Still open:
 - A shared host, if it is turned on later, has one case file. A person who has the demo token can append events. The hourly model count lives in the process and clears on restart. There is no public reset address.
 - The scenario menu still disables “Jordan Lee, proposed plan.” That case is reached by a held intake plus later events. The Sprint 3 “Stub failure” option is not on the menu. The live page does not load `workspace/src/stub.js`.
 - A new case replaces Hire id when the field is empty or still holds the previous case’s id. A hire id typed for someone else stays, and the next reply, question, or decision goes to that typed id. Clearing the field and sending a reply names the field and sends nothing.
-- The scenario clock used for the demonstration is 2026-03-13, so some due dates are already overdue.
+- Before a case is loaded, the reply clock is 2026-02-27T11:00:00-06:00. With a case on screen, and until the time is edited, it is 3:00 p.m. Austin time on the day before that start date. Jordan uses 2026-03-01T15:00:00-06:00. Riley uses 2026-03-15T15:00:00-05:00. Some due dates are already overdue on Riley’s clock.
 - The prepared-example crew in `onboarding/crew.py` still sets `max_retry_limit` 2. The page does not run that crew. The reply and policy crews set the limit to 0.
 
 ## 9. Sources
@@ -240,7 +242,7 @@ Still open:
 - `submission/ASSIGNMENT.md` and `submission/screenshots/01` through `07`.
 - `submission/HOSTING.md` for the recorded demo-lock HTTP check. No secret values.
 - `project-context/2.build/results.md` for the D1–D12 stand-in score.
-- `project-context/2.build/frontend.md` final increment, `project-context/2.build/ux.md`, `project-context/2.build/qa.md`, and `project-context/3.deliver/user-guide.md`. The final QA pass is the current rendered evidence. `backend.md` is the earlier build record.
+- `project-context/2.build/frontend.md`, `project-context/2.build/ux.md`, `project-context/2.build/qa.md`, `project-context/2.build/backend.md`, and `project-context/3.deliver/user-guide.md`. The 2026-12-08 QA pass is the functional MVP record. `backend.md` records the equipment-reader change. `qa.md` records the 2026-12-09 live readings.
 - `project-context/2.build/sad.md` is the authoritative SAD: Pattern Decision, workflow, two model tasks, no tools, delegation off, and the Sprint 5 control register. `project-context/1.define/sad.md` is absent.
 - `project-context/1.define/prd.md` Appendix A for Riley Chen and Jordan Lee.
 - `aamad.config.yml`: `project.mode` greenfield, `runtime.target` crewai. `AAMAD_TARGET_RUNTIME` was unset.
@@ -409,3 +411,12 @@ Still open:
 - **Prompt trace:** Omitted. This entry records the final workspace against `qa.md`, `frontend.md`, `ux.md`, and the user guide. It does not embed secrets.
 - **Tool use:** Read those sources and `submission/ASSIGNMENT.md`. Did not change application code, rerun tests, reset cases, or call Gemini. Did not commit.
 - **Outcome:** Sections 1–10 now use the 64-test final QA pass, the Case position and Process steps display, the hire-id rule, and the stand-in equipment confirmation and revocation. The 2026-11-26 live Gemini sample stays labeled as earlier evidence. `submission/ASSIGNMENT.md` was updated in the same turn. Doc sync was not run because this turn did not change application source or runtime config.
+
+- **Timestamp:** 2026-12-09T14:30:00-08:00
+- **Persona ID:** devops-eng
+- **Action:** prepare-release
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was unset.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor for this documentation turn. Temperature and max_tokens were not set. No product model was called.
+- **Prompt trace:** Omitted. This entry records the maintenance release against `qa.md` and `frontend.md`. It does not embed secrets.
+- **Tool use:** Read those sources and `submission/ASSIGNMENT.md`. Did not change application code, rerun tests, reset cases, or call Gemini. Did not commit.
+- **Outcome:** Sections 1–11 keep the 2026-11-26 H-1011 call and the 2026-12-08 64-test pass as earlier evidence. They now name the current suggestions, the equipment-reader rules, the 69-test suite, and the two live readings. EC-008 remains not passed.

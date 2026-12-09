@@ -150,109 +150,9 @@
             <label for="reply-body" id="reply-body-label"><span id="reply-body-name">Message</span>
               <textarea id="reply-body" rows="5"></textarea>
             </label>
-            <div id="reply-guide" class="guide" hidden>
-              <p>These are tested examples, not an exhaustive list of accepted wording. Choosing one fills the message and does not send it. The event id, sender, hire id, and time stay as they are.</p>
-              <div class="example">
-                <p class="hint">Role clarification. Sender: Morgan Hale, hiring manager. Prior case: Avery Nguyen, held intake, blank role, start 2026-04-06. No model is called.</p>
-                <button type="button">The Austin hire is a CSR.</button>
-              </div>
-              <div class="example">
-                <p class="hint">Equipment uncertainty. Sender: Taylor Brooks, IT fulfiller. Prior case: Riley Chen, active, Customer Support Representative, start 2026-03-16.</p>
-                <button type="button">The laptop slips to March 19. A spare might be free on start day.</button>
-              </div>
-              <div class="example">
-                <p class="hint">Equipment commitment. Sender: Taylor Brooks, IT fulfiller. Prior case: Riley Chen, active, Customer Support Representative, start 2026-03-16.</p>
-                <button type="button">A loaner will be ready on March 16.</button>
-              </div>
-              <div class="example">
-                <p class="hint">Equipment denial. Sender: Taylor Brooks, IT fulfiller. Prior case: Riley Chen, active, start 2026-03-16, with no earlier missed laptop. The same sentence after the March 19 estimate is a separate tested case.</p>
-                <button type="button">No loaner.</button>
-              </div>
-              <details>
-                <summary>More examples</summary>
-                <div class="example">
-                  <p class="hint">Role clarification. Sender: Sam Ortiz, hiring manager. Prior case: Jordan Lee, held intake, blank role, start 2026-03-02. No model is called.</p>
-                  <button type="button">We hired a CSR</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Role clarification. Sender: Sam Ortiz, hiring manager. Prior case: Jordan Lee, held intake, blank role. No model is called.</p>
-                  <button type="button">Not sure yet.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Role clarification. Sender: Sam Ortiz, hiring manager. Prior case: the same held Jordan Lee case after “Not sure yet.” No model is called.</p>
-                  <button type="button">Still not sure.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Equipment uncertainty. Sender: Taylor Brooks, IT fulfiller. Prior case: Riley Chen after “The laptop slips to March 19. A spare might be free on start day.”</p>
-                  <button type="button">A spare might still be free next week.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Equipment uncertainty. Sender: Taylor Brooks, IT fulfiller. Prior case: Jordan Lee, active, start 2026-03-02.</p>
-                  <button type="button">The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Equipment uncertainty. Sender: Taylor Brooks, IT fulfiller. Prior case: Riley Chen, active, start 2026-03-16, before a later start-date change.</p>
-                  <button type="button">The laptop slips to March 19.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Equipment commitment. Sender: Taylor Brooks, IT fulfiller. Prior case: Jordan Lee, active, start 2026-03-02.</p>
-                  <button type="button">Yes. A loaner will be ready on Monday, March 2.</button>
-                </div>
-                <div class="example">
-                  <p class="hint">Equipment denial. Sender: Taylor Brooks, IT fulfiller. Prior case: Jordan Lee, active, after a loaner commitment for 2026-03-02.</p>
-                  <button type="button">The loaner commitment is revoked.</button>
-                </div>
-              </details>
-            </div>
-            <div id="policy-note" class="guide" hidden>
-              <p>Recorded examples from the detector, grouped by policy. Choosing one fills the question and does not send it. Other wording may go to manual review. Out-of-pack topics go to HR. The event id, sender, hire id, and time stay as they are.</p>
-              <div class="example">
-                <p class="hint">P1, written policies. P1-due.</p>
-                <button type="button">How many business days before the start date must the new hire acknowledge the written policies?</button>
-              </div>
-              <div class="example">
-                <p class="hint">P2, equipment. P2-provide. A published passage does not confirm equipment.</p>
-                <button type="button">Can IT provide an approved loaner by the start date?</button>
-              </div>
-              <div class="example">
-                <p class="hint">P3, first-day meeting. P3-meeting.</p>
-                <button type="button">Must the manager confirm a first-day meeting for the current start date?</button>
-              </div>
-              <div class="example">
-                <p class="hint">P4, orientation. P4-due.</p>
-                <button type="button">When is customer-support tools orientation due?</button>
-              </div>
-              <details>
-                <summary>More examples</summary>
-                <div class="example">
-                  <p class="hint">P1, written policies. P1-late.</p>
-                  <button type="button">Does a late acknowledgment remain valid after a start-date change?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P1, written policies. P1-late. The detector deletes “not”, so this is the same obligation.</p>
-                  <button type="button">Does a late acknowledgment not remain valid after a start-date change?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P2, equipment. P2-confirm.</p>
-                  <button type="button">Does a possibility or a delivery estimate confirm equipment?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P2, equipment. P2-continue.</p>
-                  <button type="button">Do other tasks continue while equipment is unresolved?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P3, first-day meeting. P3-reconfirm.</p>
-                  <button type="button">Does a changed start date require the meeting to be confirmed again?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P4, orientation. P4-owner.</p>
-                  <button type="button">Who owns orientation scheduling?</button>
-                </div>
-                <div class="example">
-                  <p class="hint">P4, orientation. P4-not-prereq.</p>
-                  <button type="button">Is equipment a prerequisite for assigning or scheduling training?</button>
-                </div>
-              </details>
+            <div id="suggestions" class="guide" hidden>
+              <p class="hint">Examples fill the message and do not send it. Other supported wording can be typed. The event id, sender, hire id, and time stay as they are.</p>
+              <div id="suggestion-list"></div>
             </div>
             <p id="reply-error" class="error" hidden>Enter the missing fields.</p>
             <p id="id-warning" class="attention-inline" hidden>This event id was already submitted. Editing it can be refused as a mismatch. Use New event for a different submission.</p>
@@ -266,7 +166,7 @@
                   </span>
                 </label>
                 <label for="occurred-at">Occurred at
-                  <input id="occurred-at" type="text" value="2026-03-13T15:00:00-05:00" autocomplete="off" />
+                  <input id="occurred-at" type="text" value="2026-02-27T11:00:00-06:00" autocomplete="off" />
                 </label>
                 <p class="hint">Austin scenario time. It is not the clock on this computer. Retry keeps this event id. A recorded failure is read again. A completed event adds no work.</p>
               </div>

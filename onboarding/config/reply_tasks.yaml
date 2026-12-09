@@ -11,9 +11,22 @@ read_equipment_reply:
     device, posture, ready_date, and excerpt. device is assigned_laptop,
     permitted_loaner, or unspecified. posture is explicit_commitment, possibility,
     delivery_estimate, denial, revocation, or unclassified. excerpt is a contiguous
-    copy from between the markers. One device claim is one array item. Do not merge
+    character-for-character copy from between the markers,
+    including apostrophes. One device claim is one array item. Do not merge
     a laptop estimate and a possible loaner into one item. If the message names no
     device, copy that whole message as the excerpt and use unspecified and unclassified.
+    date_candidates lists only YYYY-MM-DD calendar dates. A weekday alone is not a date candidate and is not a ready_date. Use null for that ready_date. An empty date_candidates array is valid.
+    explicit_commitment: the sender states that a device will be ready on a calendar
+    date, with no hedge. Example: "A loaner will be ready on Monday, March 2, 2026."
+    delivery_estimate: the sender gives an expectation that is not that statement.
+    Example: "We expect a loaner to be ready by Monday."
+    possibility: the sender leaves the device uncertain. Example: "A loaner may be available Monday."
+    revocation: the sender withdraws an earlier commitment. Example: "The loaner commitment is revoked."
+    If one message names two devices, return two statements. A laptop that will not
+    arrive until a weekday, and a loaner that may be available, stay separate. Neither
+    weekday becomes a ready_date.
+    The examples above are instructions. Do not copy them into an excerpt unless
+    those same characters appear between the markers.
     MESSAGE_START
     {message}
     MESSAGE_END

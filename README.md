@@ -12,7 +12,7 @@ The live application is the case workspace and the Python API in one local proce
 | Runtime target     | CrewAI workflow. Python routes and writes the case. CrewAI reads equipment replies and policy questions. |
 | Define             | System description, market research, PRD, and user stories US-001 through US-007                           |
 | Architecture       | Authoritative SAD: `project-context/2.build/sad.md`, including the Sprint 5 control register. `project-context/1.define/sad.md` is not in the repository. |
-| Build and delivery | Live page and API. Latest local QA: 64 tests OK in 0.953s, no provider call. Functional MVP pass. Demo: `submission/ASSIGNMENT.md`. Local host: Docker Compose on `127.0.0.1:8000`. No public address. |
+| Build and delivery | Live page and API. Functional MVP pass on 2026-12-08: 64 tests OK in 0.953s, no provider call. Maintenance check on 2026-12-09: 69 tests OK in 1.063s, then two live equipment readings with no retries. EC-008 is not passed. Demo: `submission/ASSIGNMENT.md`. Local host: Docker Compose on `127.0.0.1:8000`. No public address. |
 
 The PRD is a proposed release contract, not a record that the product is approved or implemented. An earlier payroll concept is kept under `project-context/1.define/reference/payroll/` and is not this product.
 
@@ -43,9 +43,9 @@ Automated checks, with no provider call:
 .venv/bin/python -m unittest discover -s onboarding/tests -v
 ```
 
-Expected: `Ran 64 tests` and `OK`. That is the 2026-12-08 local QA run, 0.953s. It does not call Gemini.
+Expected: `Ran 69 tests` and `OK`. The 2026-12-08 QA run was 64 tests in 0.953s. The 2026-12-09 suite is 69 tests: 1.072s in the backend record and 1.063s in the QA record. Those suite runs did not call Gemini. QA then recorded two live equipment readings with no retries.
 
-**GitHub Actions.** `.github/workflows/ci.yml` runs Lint, Test, and Build on a push to `main` and on a pull request into `main`. It does not deploy and it does not call Gemini. The previous success is run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. That run does not include the final workspace. CI for the final release is pending until that tree is pushed.
+**GitHub Actions.** `.github/workflows/ci.yml` runs Lint, Test, and Build on a push to `main` and on a pull request into `main`. It does not deploy and it does not call Gemini. The previous success is run [47998278637](https://github.com/JRPIV/capstone/actions/runs/47998278637) on commit `0b1546ed05db0ea81c14e346b901fe55ca86626c`. That run does not validate this maintenance release. CI for this release is pending until this tree is pushed.
 
 ## Optional prepared-example crew
 
@@ -97,7 +97,7 @@ Appendix A names Jordan Lee (H-001), whose role is missing at intake, and Riley 
 - Answer pay, overtime, remote-work, or legal-eligibility questions (those go to HR)
 - Add more roles or locations, a holiday calendar, live messaging, enterprise sign-in, or a commercial launch
 - Publish a public address. Security approval is for this local demonstration only.
-- Close EC-008. The live model sample is the earlier approved P2 answer. Total spend is unverified. The final QA pass did not repeat a live call.
+- Close EC-008. The 2026-12-05 approval is the P2 answer, and its total spend is unverified. The 2026-12-08 QA pass did not call the model. The 2026-12-09 equipment readings returned token counts and no dollar amount.
 - Provide a visual-regression baseline, or a demonstrated sequential Tab order. Arrow keys move the case tabs. Rendered text contrast is at least 4.5:1.
 - Authenticate the sender. The menu is a roster, not a login. Usage tracing is written only when `ONBOARDING_TRACE_DIR` is set. There is no denied-call record and no product dollar ceiling.
 
@@ -115,7 +115,7 @@ Appendix A names Jordan Lee (H-001), whose role is missing at intake, and Riley 
 | Runbook | `project-context/3.deliver/deploy.md` |
 | User guide | `project-context/3.deliver/user-guide.md` |
 
-The stories are: create a supported plan, resolve a missing role, resolve equipment uncertainty, replan after a start-date change, answer policy questions, review readiness and decisions, and preserve case integrity. The functional evaluation of D1–D12 is approved. EC-008 is not passed. Week 6 scoring still uses those scenarios. The latest local check is the 64-test suite plus the rendered workspace in `project-context/2.build/qa.md`.
+The stories are: create a supported plan, resolve a missing role, resolve equipment uncertainty, replan after a start-date change, answer policy questions, review readiness and decisions, and preserve case integrity. The functional evaluation of D1–D12 is approved. EC-008 is not passed. Week 6 scoring still uses those scenarios. The 2026-12-08 functional MVP pass is the 64-test suite plus the rendered workspace in `project-context/2.build/qa.md`. The 2026-12-09 maintenance check is the 69-test suite and two live equipment readings in that same file.
 
 This repository uses the AAMAD crew. Persona definitions and the phase checklist are in `AGENTS.md` and `CHECKLIST.md`. The authoritative Solution Architecture Document is `project-context/2.build/sad.md`. It defines the workflow, the agent boundaries, and the control register. `project-context/1.define/sad.md` is not in the repository. The page and `onboarding/router.py` are the live application. All seven actions call that API: intake, reply, policy question, start-date change, deadline check, HR decision, and task update. Python chooses the route and writes the case. CrewAI runs only when an equipment reply or a supported policy question needs a reading. Jordan Lee’s blank intake stays held until Sam Ortiz confirms a supported role and Alex Rivera approves that proposed plan. That approval does not add missing evidence. A complete Riley Chen intake can start active. Hedge language in an equipment reply cannot confirm equipment. The listed policy patterns do not cover arbitrary paraphrases. `.venv/bin/python -m onboarding.reset_demo` deletes only `onboarding/data/onboarding.sqlite` and its sidecar files. It does not read or change `.env`. Restart the server after a reset.
 
@@ -126,8 +126,8 @@ This repository uses the AAMAD crew. Persona definitions and the phase checklist
 - `project-context/1.define/mrd.md`
 - `project-context/1.define/user-stories/US-001.md` through `US-007.md`
 - `aamad.config.yml` — `project.mode: greenfield`, `runtime.target: crewai`
-- `project-context/2.build/qa.md` — 64 tests, 2026-12-08, no provider call
-- `project-context/3.deliver/deploy.md` — local Compose, the previous GitHub Actions run, and pending final-release CI
+- `project-context/2.build/qa.md` — 64 tests on 2026-12-08, and 69 tests plus two live equipment readings on 2026-12-09
+- `project-context/3.deliver/deploy.md` — local Compose, the previous GitHub Actions run, and pending CI for this maintenance release
 - `project-context/2.build/ux.md` and `project-context/3.deliver/user-guide.md` — Case position, Process steps, Activity, and hire-id behavior
 
 ## Assumptions
@@ -141,7 +141,7 @@ This repository uses the AAMAD crew. Persona definitions and the phase checklist
 
 1. What product spend limit and `max_rpm` should govern a later run? The model name is set. The dollar and token ceilings are not. EC-008 stays open.
 2. Is an HR or IT practitioner available to review the workflow? If not, Week 6 can still score the specified behavior.
-3. When will the final workspace be pushed so GitHub Actions runs Lint, Test, and Build on that tree? The previous green run does not cover it.
+3. When will this maintenance release be pushed so GitHub Actions runs Lint, Test, and Build on that tree? The previous green run is commit `0b1546ed` and does not cover it.
 
 ## Audit
 
@@ -185,3 +185,17 @@ This repository uses the AAMAD crew. Persona definitions and the phase checklist
 - **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was unset.
 - **Prompt trace:** Omitted. This entry reconciles the README with the final QA and delivery records. No product model was called. No secret is recorded.
 - **Outcome:** The README now records 64 deterministic tests, local Compose, the previous GitHub Actions success, and pending CI for the final workspace. Case position, Process steps, Activity, and the hire-id rule match the approved UX. EC-008, local-only security approval, visual regression, sequential Tab, and the untested Blocked chip remain. Application code was not changed. Doc sync was not run because this turn edits only `README.md`.
+
+- **Timestamp:** 2026-12-09T14:05:00-08:00
+- **Persona ID:** backend-eng
+- **Action:** sync-docs
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was unset.
+- **Prompt trace:** Omitted. This entry records the approved test-count sentence. No product model was called.
+- **Outcome:** Operator approved the README test-count update. The expected suite output is `Ran 69 tests`. The 2026-12-08 QA record remains 64 tests in 0.953s. No other document was edited.
+
+- **Timestamp:** 2026-12-09T14:30:00-08:00
+- **Persona ID:** devops-eng
+- **Action:** prepare-release
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was unset.
+- **Prompt trace:** Omitted. This entry reconciles the README with the maintenance release. No product model was called. No secret is recorded.
+- **Outcome:** The README keeps the 2026-12-08 functional MVP pass and names the 69-test check, the two live equipment readings, and pending CI for this maintenance release. EC-008 remains open. Application code was not changed.

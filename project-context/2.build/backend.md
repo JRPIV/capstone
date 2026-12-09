@@ -504,3 +504,29 @@ CR-004 remains open on the denied-call record. The live crews still have an empt
 - **Action:** run-evals
 - **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was not set.
 - **Outcome:** Section 8 now names the optional usage trace. No dollar or token ceiling was added.
+
+
+## 9. Equipment reading reliability, 2026-12-09
+
+H-1017 confirmed the sentence “Yes. A loaner will be ready on Monday, March 2.” from a grounded `explicit_commitment` dated 2026-03-02. H-1019’s first copy of that sentence was stored as a `delivery_estimate` and stayed unconfirmed. A later event with the same text was read as an `explicit_commitment` and recorded `unchanged_reply`. The ledger stayed an estimate. Event `bf0f2150`, “The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday.”, failed grounding and wrote no fact. The raw provider JSON is not stored.
+
+`onboarding/config/reply_tasks.yaml` now defines the postures and keeps those definitions before the message. An explicit commitment is “A loaner will be ready on Monday, March 2, 2026.” A delivery estimate is “We expect a loaner to be ready by Monday.” Uncertainty is the possibility “A loaner may be available Monday.” A revocation is “The loaner commitment is revoked.” A weekday alone is not a date candidate and is not a ready_date. Two device claims stay two statements. An excerpt is still a character-for-character copy from the message. The reader is still told not to decide the fact.
+
+`equipment._decide` still separates the two repeat cases. The store returns a committed event id before the reader runs. A new event id whose message was already accepted is `unchanged_reply` and does not move the ledger, including when the new draft says `explicit_commitment`. A different message is still applied through the existing date, hedge, and sender checks. A commitment still leaves execution `pending`.
+
+The weekday-only failure is a grounding rejection, not a lost ledger write. `date_candidates` must be YYYY-MM-DD. The value `Monday` rejects the whole draft, so no statement is stored. A grounded draft of that sentence, with an empty date list, a null ready date, and two exact excerpts, stays unconfirmed and sends one follow-up. An excerpt that changes the apostrophe still fails. The prompt correction is the narrow change. The date check stays.
+
+Live-model validation is separate and was not run. Minimum: two calls, temperature 0, one application attempt each, on an active plan, from Taylor Brooks. Call 1: “A loaner will be ready on Monday, March 2, 2026.” with the message time before Jordan Lee’s 2026-03-02 start. Expect `explicit_commitment`, ready date 2026-03-02, readiness confirmed, execution pending. Call 2: “The assigned laptop won’t arrive until Thursday, but a loaner may be available Monday.” Expect two statements, null ready dates, a completed event, and readiness unconfirmed. A third call is not required to prove the repeat rule. That rule is covered by the stand-in tests.
+
+`docker run` with this onboarding tree mounted ran `python -m unittest discover -s onboarding/tests`: 69 tests OK in 1.072s. No provider call. The five new tests are in `onboarding/tests/test_equipment_reply.py`.
+
+## Audit
+
+- **Timestamp:** 2026-12-09T13:50:00-08:00
+- **Persona ID:** backend-eng
+- **Action:** develop-be
+- **Resolved runtime:** crewai, from `aamad.config.yml` `runtime.target`. `AAMAD_TARGET_RUNTIME` was unset.
+- **Model / temperature / max_tokens:** Grok 4.7 via Cursor. Temperature and max_tokens were not set. No product model was called.
+- **Prompt trace:** Omitted. The tests use stand-in drafts. The reply task text is `onboarding/config/reply_tasks.yaml`.
+- **Tool use:** Updated the equipment-reader prompt and the `unchanged_reply` comment in `onboarding/equipment.py`. Added five regression tests. Ran 69 tests OK in 1.072s. No provider call.
+- **Outcome:** A repeated identical equipment message cannot confirm from a later reading. A weekday string still cannot pass date validation. Execution stays pending. Live-model checks are not done. Minimum two calls, listed in section 9.

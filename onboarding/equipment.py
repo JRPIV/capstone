@@ -131,6 +131,9 @@ def _decide(case: dict, event: dict, grounded: dict) -> dict:
     messages = [_reply_message(event, verified=True)]
     rule = "insufficient"
 
+    # The store returns a committed event id before the reader runs. This branch
+    # is a new event id whose message was already accepted. A later reading of
+    # that same text does not move the ledger.
     if body in round_bodies:
         return _commit(
             case,

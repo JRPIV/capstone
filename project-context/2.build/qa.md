@@ -216,3 +216,57 @@ This verdict does not close the accepted gaps: EC-008 is not passed, there is no
 - **Resolved runtime:** crewai (`AAMAD_TARGET_RUNTIME` unset)
 - **Model:** none. No paid call. Prompt trace omitted because this entry records deterministic test output.
 - **Outcome:** 64 tests passed. The rendered acceptance pass is recorded above. Functional MVP verdict: pass. EC-008 remains not passed. No material defect. Application code was not changed.
+
+
+## Equipment reader live check, 2026-12-09
+
+Targeted check of the equipment-reader prompt and evidence validation. Application code was not changed. No failed reading was submitted again.
+
+### Deterministic suite
+
+Command: `python -m unittest discover -s onboarding/tests` inside the Sprint 5 image, with the current `onboarding` tree mounted and `GEMINI_API_KEY` empty.
+
+Result: 69 tests OK in 1.063s. No provider call. The same `ResourceWarning` for an unclosed socket in `test_demo_guard` appeared again. The tests passed. This run is separate from the 2026-12-08 QA record of 64 tests in 0.953s.
+
+### Live cases
+
+Two new Jordan Lee cases, each activated before the equipment reply: blank-role intake at `2026-02-27T09:00:00-06:00`, Sam Ortiz’s “We hired a CSR”, then Alex Rivera’s approval. Both were `active` at plan version 2, with equipment execution Pending and readiness Unconfirmed. The equipment replies used Taylor Brooks, `it_fulfiller`, at `2026-03-01T15:00:00-06:00`, before the 2026-03-02 start. The cases were stored in a temporary database in the server container, not in the demonstration volume. The hire ids H-1001 and H-1002 below belong to that temporary database.
+
+Model: `gemini/gemini-3.5-flash-lite`. Temperature 0. `max_retries` 0. One application attempt per reply. `application_calls` ended at 2.
+
+| Call | Hire | Event | Prompt tokens | Completion tokens | Total | Provider requests | Latency |
+|---|---|---|---|---|---|---|---|
+| 1 | H-1001 | qa1-equip | 659 | 149 | 808 | 1 | 1499.5 ms |
+| 2 | H-1002 | qa2-equip | 659 | 157 | 816 | 1 | 856.3 ms |
+
+Each kickoff record had `usage_supplied: true` and `stop_reason` null. The process also printed one approximate input-token notice per call because a native count was unavailable. The trace file does not contain the provider key. No dollar amount was returned. EC-008 stays not passed.
+
+### Test 1, explicit commitment
+
+Message: “A loaner will be ready on Monday, March 2, 2026.”
+
+The stored reading was `uncertainty: false`, date candidate `2026-03-02`, and one statement: permitted loaner, `explicit_commitment`, ready date `2026-03-02`, excerpt the whole sentence. The excerpt is the message, so grounding accepted it. Rule result `confirmed`. Evidence ref `qa1-equip`.
+
+Persisted state: equipment readiness Confirmed, execution Pending. Readiness reasons were policy acknowledgment and the first-day meeting. Equipment was not a blocker. The event completed with no failure. The reply was verified.
+
+Expected outcome: met.
+
+### Test 2, uncertain commitment
+
+Message: “The assigned laptop won't arrive until Thursday, but a loaner may be available Monday.” The apostrophe in “won't” is the straight apostrophe that was submitted.
+
+The stored reading was `uncertainty: true`, `date_candidates` empty, and two statements. The assigned laptop was a `delivery_estimate` with a null ready date and excerpt “The assigned laptop won't arrive until Thursday”. The permitted loaner was a `possibility` with a null ready date and excerpt “a loaner may be available Monday.” Both excerpts are contiguous copies of the message, so grounding accepted them. Rule result `follow_up`. Evidence refs stayed empty.
+
+Persisted state: equipment readiness Unconfirmed, execution Pending. “Equipment is not confirmed.” remained a readiness reason. One follow-up was stored: “Confirm an assigned laptop or a permitted loaner with a ready date on or before 2026-03-02. This request cites P2. Reply by 2026-03-02T17:00:00-06:00.” The event completed. It was not `model_failure`. The reply was verified.
+
+Expected outcome: met.
+
+## Audit
+
+- **Timestamp:** 2026-12-09T13:55:00-08:00
+- **Persona ID:** qa-eng
+- **Action:** test-unit, qa
+- **Resolved runtime:** crewai. `AAMAD_TARGET_RUNTIME` was unset.
+- **Model / temperature / max_tokens:** `gemini/gemini-3.5-flash-lite`, temperature 0. Two authorized calls. No retries. The key was not written here.
+- **Prompt trace:** Omitted. The reply task is `onboarding/config/reply_tasks.yaml`. The stored proposals are the readings above.
+- **Outcome:** 69 tests OK in 1.063s with no provider call. Both live equipment readings matched the expected case state. EC-008 remains not passed. Application code was not changed.
